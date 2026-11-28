@@ -59,14 +59,16 @@ jobs:
   # assertion-suites check); a bot push to main is correctly rejected, so the machine artifact lives
   # on its own unprotected single-file branch instead (Approach E, trustscope precedent PR #63).
   #
-  # Count comes from node's OWN TAP reporter (never grep). The 3 gated node --test suites are the
+  # Count comes from node's OWN TAP reporter (never grep). The gated node --test suites are the
   # per-assertion-countable ones; their `node --test --test-reporter=tap` output is normalized to the
   # action's TAP-lite dialect (strip the test number: `ok 1 - x` -> `ok - x`) so its node handler
-  # counts one line per passed top-level test = 293. The node --test globs are derived from the
-  # gated bridge scripts (scripts/test-*.sh) so the count auto-tracks if a node suite is added.
-  # The 10 pure-bash suites are gated too but emit one PASS/FAIL per script (not per-assertion), so
-  # they are NOT foldable into a per-test total and are deliberately left out of byType (documented
-  # in the README). `red` comes from the assertion-suites gate's real result (it ran all 13).
+  # counts one line per passed top-level test; the log line `node.tap ok-lines` is the live count
+  # (493 from four node suites, measured 2026-11-28 on run 44021305403). The node --test globs are
+  # derived from the gated bridge scripts (scripts/test-*.sh) so the count auto-tracks if a node
+  # suite is added. The pure-bash suites (every scripts/test-*.sh without a node bridge) are gated
+  # too but emit one PASS/FAIL per script (not per-assertion), so they are NOT foldable into a
+  # per-test total and are deliberately left out of byType (documented in the README). `red` comes
+  # from the assertion-suites gate's real result (it runs every scripts/test-*.sh).
   # Runs on macos-latest to match the gate's node environment exactly (count parity).
   # Contract: https://github.com/neckarshore-ai/neckarshore-planning/blob/main/docs/reference/stats-json-contract.md
   emit-stats:
@@ -106,7 +108,7 @@ jobs:
           done <<< "$globs"
           echo "node.tap ok-lines: $(grep -cE '^[[:space:]]*ok[[:space:]]+-' /tmp/node.tap)"
 
-      # Pass/fail comes from the gate job's real result (it ran all 13 gated suites), never from
+      # Pass/fail comes from the gate job's real result (it runs every scripts/test-*.sh), never from
       # untrusted event text — no injection surface.
       - name: Compute test result from the gate
         id: result
