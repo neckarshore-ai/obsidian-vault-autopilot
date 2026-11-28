@@ -65,7 +65,8 @@ jobs:
   # counts one line per passed top-level test; the log line `node.tap ok-lines` is the live count
   # (493 from four node suites, measured 2026-11-28 on run 44021305403). The node --test globs are
   # derived from the gated bridge scripts (scripts/test-*.sh) so the count auto-tracks if a node
-  # suite is added. The pure-bash suites (every scripts/test-*.sh without a node bridge) are gated
+  # suite is added, but ONLY in the form `node --test <path>.test.js` (the grep below): a bridge
+  # that puts a flag between `--test` and the path is gated yet left out of the count. The pure-bash suites (every scripts/test-*.sh without a node bridge) are gated
   # too but emit one PASS/FAIL per script (not per-assertion), so they are NOT foldable into a
   # per-test total and are deliberately left out of byType (documented in the README). `red` comes
   # from the assertion-suites gate's real result (it runs every scripts/test-*.sh).
