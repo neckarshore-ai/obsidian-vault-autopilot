@@ -16,7 +16,9 @@
 // Partition invariant: `created` is inventory-side; every NOTE lands in
 // exactly one of `relocated`, `retired`, `unchanged`, or `conflicts`.
 
+const path = require('node:path');
 const { noteTitle } = require('./render.js');
+const { expandHome } = require('./config.js');
 
 // A separator that cannot occur inside a skill name, herkunft, or suffix
 // (unlike a plain space, which paths in this vault legitimately contain --
@@ -128,6 +130,74 @@ function resolveRenameClaims(entriesByName, cleanNoteByNameSuffix) {
   return claimByEntry;
 }
 
+// The same reading of a recorded `ort` that verifyRetirements uses (cli.js:
+// expandHome, then a filesystem path): `~` expanded, the path resolved, a
+// trailing slash dropped. A plain string compare would pass a unit test and
+// miss a hand-written `~/…/` path in a real library.
+function sameOrt(a, b) {
+  if (!a || !b) return false;
+  const norm = (p) => path.resolve(expandHome(p));
+  return norm(a) === norm(b);
+}
+
+// #98. An inventory entry that found no note by (name, herkunft) may still be
+// a skill the library already carries under ANOTHER herkunft -- a hand-filed
+// `Projekt-lokal` note, for one, while the inventory labels every source_roots
+// skill `org-plugin`. The recorded ort is the evidence that it is the same
+// skill: same name, same location on disk. On a match the entry takes the
+// note's herkunft and suffix, because the user's filing is better evidence
+// than the inventory's hardcoded label, and a match is `unchanged` by
+// construction, so no write path touches the note.
+//
+// Exactly one partner on each side, or nothing: one entry against two notes
+// (or two entries against one note) is ambiguous data, and like every other
+// ambiguity in this module it is surfaced as a conflict -- creating would add
+// yet another note, retiring would act on a guess.
+function matchByOrt(unmatchedEntries, unmatchedNotes) {
+  const notesFor = new Map();
+  const entriesFor = new Map();
+  for (const e of unmatchedEntries) {
+    const hits = unmatchedNotes.filter((n) => n.name === e.name && sameOrt(n.frontmatter.ort, e.ort));
+    if (hits.length) notesFor.set(e, hits);
+    for (const n of hits) {
+      if (!entriesFor.has(n)) entriesFor.set(n, []);
+      entriesFor.get(n).push(e);
+    }
+  }
+  const matches = [];
+  const conflicts = [];
+  const consumedEntries = new Set();
+  for (const [e, hits] of notesFor) {
+    if (consumedEntries.has(e)) continue;
+    if (hits.length === 1 && entriesFor.get(hits[0]).length === 1) {
+      const n = hits[0];
+      matches.push({ ...e, herkunft: n.frontmatter.herkunft || e.herkunft, suffix: n.suffix, note: n });
+      consumedEntries.add(e);
+      continue;
+    }
+    // Gather the whole connected group once, so one ambiguity is one conflict.
+    const groupEntries = new Set([e]);
+    const groupNotes = new Set();
+    const queue = [e];
+    while (queue.length) {
+      const cur = queue.pop();
+      for (const n of notesFor.get(cur) || []) {
+        if (groupNotes.has(n)) continue;
+        groupNotes.add(n);
+        for (const other of entriesFor.get(n)) {
+          if (!groupEntries.has(other)) { groupEntries.add(other); queue.push(other); }
+        }
+      }
+    }
+    for (const g of groupEntries) consumedEntries.add(g);
+    conflicts.push({
+      kind: 'ambiguous-ort-match',
+      detail: { name: e.name, ort: e.ort, entries: [...groupEntries], notes: [...groupNotes] },
+    });
+  }
+  return { matches, conflicts, consumedEntries };
+}
+
 function diffLibrary(inventory, notes) {
   const { valid: validEntries, conflicts: inventoryConflicts } =
     splitInventoryConflicts(dedupeExact(inventory));
@@ -202,11 +272,23 @@ function diffLibrary(inventory, notes) {
     else relocated.push({ ...entry, note });
   }
 
+  // Second pass, ort fallback (#98). Runs only AFTER every direct
+  // (name, herkunft) match, over what is still unmatched on both sides, so
+  // it can never take a note away from an entry that matched it directly and
+  // never depends on inventory order.
+  const byOrt = matchByOrt(created, cleanNotes.filter((n) => !claimed.has(n)));
+  const leftCreated = created.filter((e) => !byOrt.consumedEntries.has(e));
+  for (const m of byOrt.matches) {
+    claimed.add(m.note);
+    unchanged.push(m);
+  }
+  for (const c of byOrt.conflicts) for (const n of c.detail.notes) claimed.add(n);
+
   for (const note of cleanNotes) if (!claimed.has(note)) retired.push(note);
 
-  const conflicts = [...inventoryConflicts, ...noteConflicts];
+  const conflicts = [...inventoryConflicts, ...noteConflicts, ...byOrt.conflicts];
 
-  return { created, relocated, retired, unchanged, renamed, conflicts };
+  return { created: leftCreated, relocated, retired, unchanged, renamed, conflicts };
 }
 
 module.exports = { diffLibrary };
