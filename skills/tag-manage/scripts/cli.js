@@ -186,6 +186,17 @@ function excludeReportArtifacts(notes, dir, reportDirAbs) {
   return notes.filter((n) => !(isInside(reportDirAbs, n.path) && isReportArtifact(n, markerEligible)));
 }
 
+// Issue #109: a report is a record and is never overwritten. Two runs in the same
+// UTC minute (a canary, then the rest) share a stamp, and with an explicit --date
+// every run of that date does. The first free name wins: `<base>.md`, then
+// `<base> (2).md`, `<base> (3).md`. isReportArtifact's pattern still matches the
+// numbered names, so they stay out of the next scan.
+function uniqueReportPath(dirAbs, base) {
+  let candidate = path.join(dirAbs, `${base}.md`);
+  for (let n = 2; fs.existsSync(candidate); n += 1) candidate = path.join(dirAbs, `${base} (${n}).md`);
+  return candidate;
+}
+
 function runAudit(dir, { date, fileStamp = '', defaultsPath, configText, reportDirAbs, nameSuffix = '' }) {
   const dict = loadConfig({ defaultsPath, configText });
   const tagOpts = { body: dict.bodyTags !== 'report' };
@@ -222,7 +233,7 @@ function runAudit(dir, { date, fileStamp = '', defaultsPath, configText, reportD
   let reportPath = null;
   if (reportDirAbs) {
     fs.mkdirSync(reportDirAbs, { recursive: true });
-    reportPath = path.join(reportDirAbs, `${date}${fileStamp ? ' ' + fileStamp : ''} Tag Analysis Report - Vault-wide${nameSuffix}.md`);
+    reportPath = uniqueReportPath(reportDirAbs, `${date}${fileStamp ? ' ' + fileStamp : ''} Tag Analysis Report - Vault-wide${nameSuffix}`);
     fs.writeFileSync(reportPath, report, 'utf8');
     fs.writeFileSync(path.join(reportDirAbs, `.tag-manage-recommendations.json`), JSON.stringify(recommendations, null, 2), 'utf8');
     // Separate nest file (dot-prefixed -> never scanned: not .md, not walked).
@@ -364,7 +375,8 @@ function runInduce(dir, { reportDirAbs, date, fileStamp = '', scope = 'Vault-wid
   // above is always written (dot-prefixed -> walkMarkdown skips it at root, no self-poisoning).
   let notePath = null;
   if (reportDirAbs) {
-    notePath = path.join(reportDirAbs, `${date}${fileStamp ? ' ' + fileStamp : ''} Tag Organize Proposal - ${scope}.md`);
+    fs.mkdirSync(reportDirAbs, { recursive: true });
+    notePath = uniqueReportPath(reportDirAbs, `${date}${fileStamp ? ' ' + fileStamp : ''} Tag Organize Proposal - ${scope}`);
     fs.writeFileSync(notePath, renderProposal({ scope, date, clusters, excluded }), 'utf8');
   }
   return { clusters, outPath, notePath };

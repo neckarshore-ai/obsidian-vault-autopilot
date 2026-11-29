@@ -824,3 +824,51 @@ test('#106 item 5: a vault with no _-folders prints no Not-reached line', () => 
   assert.equal(r.status, 0, r.stderr);
   assert.doesNotMatch(r.stdout, /Not reached/);
 });
+
+// Issue #109: two report runs with the same stamp (same UTC minute, or the same
+// explicit --date) must leave two reports. The second used to overwrite the first
+// silently, losing the canary-then-rest audit trail.
+test('runAudit: a second report with the same stamp never overwrites the first (#109)', () => {
+  const dir = tmpVault({ 'a.md': '---\ntags:\n  - research\n---\nx\n' });
+  const reportDirAbs = path.join(dir, 'Meta', 'Tag Management');
+  const opts = { date: '2026-09-24', fileStamp: '1228', defaultsPath: DEFAULTS, configText: null, reportDirAbs, nameSuffix: ' - after changes' };
+  try {
+    const first = runAudit(dir, opts);
+    const firstText = fs.readFileSync(first.reportPath, 'utf8');
+    const second = runAudit(dir, opts);
+    assert.notEqual(second.reportPath, first.reportPath, 'second run reused the first path');
+    assert.equal(fs.readFileSync(first.reportPath, 'utf8'), firstText, 'first report was changed');
+    assert.match(path.basename(second.reportPath), / Tag Analysis Report - Vault-wide - after changes \(2\)\.md$/);
+    const third = runAudit(dir, opts);
+    assert.match(path.basename(third.reportPath), / \(3\)\.md$/);
+    const reports = fs.readdirSync(reportDirAbs).filter((f) => f.endsWith('.md'));
+    assert.equal(reports.length, 3);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a numbered report is still a report artifact, never scanned as a note (#109)', () => {
+  const dir = '/v';
+  const reportDirAbs = '/v/Meta/Tag Management';
+  const notes = [
+    { path: '/v/Meta/Tag Management/2026-09-24 1228 Tag Analysis Report - Vault-wide - after changes (2).md', text: 'x' },
+    { path: '/v/Meta/Tag Management/2026-09-24 1228 Tag Organize Proposal - Vault-wide (3).md', text: 'x' },
+    { path: '/v/a.md', text: 'x' },
+  ];
+  assert.deepEqual(excludeReportArtifacts(notes, dir, reportDirAbs).map((n) => n.path), ['/v/a.md']);
+});
+
+test('runInduce: a second proposal note with the same stamp never overwrites the first (#109)', () => {
+  const dir = tmpVault({ 'a.md': '---\ntags:\n  - research\n  - research-notes\n---\nx\n' });
+  const reportDirAbs = path.join(dir, 'Meta', 'Tag Management');
+  try {
+    const first = runInduce(dir, { reportDirAbs, date: '2026-09-24' });
+    const second = runInduce(dir, { reportDirAbs, date: '2026-09-24' });
+    assert.ok(first.notePath && second.notePath);
+    assert.notEqual(second.notePath, first.notePath);
+    assert.match(path.basename(second.notePath), / Tag Organize Proposal - .+ \(2\)\.md$/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

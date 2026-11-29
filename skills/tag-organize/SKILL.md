@@ -212,8 +212,9 @@ End every run with:
   later auto-tag slice (`addTagsToNote`), a separate build with its own gate.
 - A configured `reportDir` (via `Tag Manage Config.md`) makes `audit` and `induce`
   WRITE their report artifacts even without `--report-dir`. A "read-only audit" is not
-  strictly read-only when a report home is set; the dated `HHMM` filename keeps same-day
-  re-runs from overwriting each other.
+  strictly read-only when a report home is set; the dated `HHMM` filename separates same-day
+  re-runs, and a run that lands on an existing name writes `<name> (2).md` instead of
+  overwriting it (#109).
 - `_`-prefixed folders are skipped by the scan (shared with `tag-manage`). This is **not
   silent**: the proposal note's **Scan Coverage** section names every skipped `_`-folder
   that held markdown, so the cluster proposals are never read as covering the whole vault
