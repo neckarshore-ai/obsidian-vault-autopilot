@@ -85,11 +85,11 @@ the note is right - configure a `source_root` so the inventory can see it.
 note.
 
 A note you filed under another origin (for example a hand-made
-`Skill - x (projekt-lokal)` note for a skill that now comes in through a
+`Skill – x (projekt-lokal)` note for a skill that now comes in through a
 `source_root`) is matched by its recorded `ort` and counted as unchanged: no
-second note is created and your filing is kept. If two notes record the same
-skill at the same `ort`, the run cannot tell which one is meant and reports an
-`ambiguous-ort-match` conflict instead of creating or retiring either - merge
+second note is created and your filing is kept. If, after the match by name and
+origin, two still-unmatched notes record the same skill at the same `ort`, the
+run cannot tell which one is meant and reports an `ambiguous-ort-match` conflict instead of creating or retiring either - merge
 the two notes by hand.
 
 Show this output to the user. Do not proceed without an explicit confirmation.

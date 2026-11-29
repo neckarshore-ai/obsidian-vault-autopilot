@@ -123,3 +123,11 @@ test('#98 apply --write: no second file, and the hand-filed note is left byte-fo
   assert.deepStrictEqual(all, [file], 'exactly the one hand-filed note, nothing beside it');
   assert.strictEqual(fs.readFileSync(file, 'utf8'), body);
 });
+
+test('#98: a whitespace-only ort never matches (it would resolve to the working directory)', () => {
+  const d = diffLibrary(
+    [inv('z', 'org-plugin', process.cwd())],
+    [note('z', 'projekt-lokal', '   ')]);
+  assert.strictEqual(d.unchanged.length, 0, 'a blank ort is no evidence of location');
+  assert.strictEqual(d.created.length, 1);
+});

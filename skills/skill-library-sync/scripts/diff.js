@@ -133,9 +133,11 @@ function resolveRenameClaims(entriesByName, cleanNoteByNameSuffix) {
 // The same reading of a recorded `ort` that verifyRetirements uses (cli.js:
 // expandHome, then a filesystem path): `~` expanded, the path resolved, a
 // trailing slash dropped. A plain string compare would pass a unit test and
-// miss a hand-written `~/…/` path in a real library.
+// miss a hand-written `~/…/` path in a real library. A blank value is no
+// location at all: `path.resolve('')` is the working directory, so a quoted
+// `ort: "   "` would otherwise match whatever entry sits there.
 function sameOrt(a, b) {
-  if (!a || !b) return false;
+  if (!String(a ?? '').trim() || !String(b ?? '').trim()) return false;
   const norm = (p) => path.resolve(expandHome(p));
   return norm(a) === norm(b);
 }
