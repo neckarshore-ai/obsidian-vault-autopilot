@@ -18,7 +18,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { parseNote, isReplaceableZone, NOTES_HEADING } = require('./library.js');
 const { noteTitle, renderNote, renderIndex, carryFrontmatter } = require('./render.js');
-const { buildInventory } = require('./inventory.js');
+const { buildInventoryWithFolds } = require('./inventory.js');
 const { currentHost, sameHost } = require('./host.js');
 const { diffLibrary } = require('./diff.js');
 const { loadConfig, expandHome } = require('./config.js');
@@ -146,19 +146,34 @@ function renderPreview(result) {
   // applies -- configure a source root, or repair the note's `ort`.
   for (const u of result.unverified || []) lines.push(`  unverified: ${u.title} (${u.reason})`);
   for (const c of result.conflicts) lines.push(`  conflict: ${describeConflict(c)}`);
+  lines.push(...foldedLines(result.folded));
   return lines.join('\n');
+}
+
+// Issue #123: an installed copy dropped in favour of its source root is named,
+// one line each, so no installed skill leaves the inventory unseen. Printed
+// only when there is something to say: a run without a fold reads as before.
+function foldedLines(folded) {
+  if (!folded || folded.length === 0) return [];
+  return [
+    `folded:    ${folded.length}`,
+    ...folded.map((f) => `  fold: ${f.name} (${f.plugin}) installed at ${f.installed} -> source root ${f.source}`),
+  ];
 }
 
 function collect(vault) {
   const config = loadConfig(vault);
-  const inventory = buildInventory({
+  const { inventory, folded, warnings } = buildInventoryWithFolds({
     ownSkillsDir: path.join(os.homedir(), '.claude', 'skills'),
     installedPluginsPath: path.join(os.homedir(), '.claude', 'plugins', 'installed_plugins.json'),
     sourceRoots: config.sourceRoots,
   });
+  // A manifest problem switches the #123 fold off for one root; said on
+  // stderr like every other inventory warning, never swallowed.
+  for (const w of warnings) console.error(`warnung: ${w}`);
   const libraryDir = path.join(vault, config.libraryPath);
   return {
-    config, inventory, libraryDir,
+    config, inventory, folded, libraryDir,
     notes: readLibrary(libraryDir, { retiredSubfolder: config.retiredSubfolder }),
   };
 }
@@ -218,6 +233,7 @@ function renderApplyResult(result) {
   for (const f of result.renamed) lines.push(`  rename: -> ${f}`);
   for (const u of result.unverified || []) lines.push(`  unverified: ${u.title} (${u.reason})`);
   for (const c of result.conflicts) lines.push(`  conflict: ${describeConflict(c)}`);
+  lines.push(...foldedLines(result.folded));
   return lines.join('\n');
 }
 
@@ -242,6 +258,7 @@ function renderApplyPreview(result) {
   for (const u of result.unverified || []) lines.push(`  unverified: ${u.title} (${u.reason})`);
   lines.push(`conflicts: ${result.conflicts.length}`);
   for (const c of result.conflicts) lines.push(`  conflict: ${describeConflict(c)}`);
+  lines.push(...foldedLines(result.folded));
   return lines.join('\n');
 }
 
@@ -285,7 +302,7 @@ function main(argv) {
       throw err;
     }
   }
-  const { config, inventory, notes } = collect(vault);
+  const { config, inventory, folded, notes } = collect(vault);
   if (command === 'scan') {
     process.stdout.write(`${inventory.length} skills, ${notes.length} notes\n`);
     return 0;
@@ -301,7 +318,7 @@ function main(argv) {
       process.stdout.write(`reference host: ${config.referenceHost} (this machine: ${host})`
         + `${sameHost(config.referenceHost, host) ? '' : ' -- --write refuses here'}\n`);
     }
-    process.stdout.write(`${renderPreview({ ...raw, retired: verified, unverified })}\n`);
+    process.stdout.write(`${renderPreview({ ...raw, retired: verified, unverified, folded })}\n`);
     return 0;
   }
   process.stderr.write(`unknown command: ${command}\n`);
@@ -752,6 +769,10 @@ function writeFindings(vault, result, options = {}) {
     `  unchanged: ${result.unchanged}`,
     `  conflicts: ${conflicts.length}`,
     ...conflicts.map((c) => `  - ${describeConflict(c)}`),
+    ...((result.folded || []).length > 0 ? [
+      `  folded: ${result.folded.length}`,
+      ...result.folded.map((f) => `  - ${f.name} (${f.plugin}) installed at ${f.installed} -> source root ${f.source}`),
+    ] : []),
     '',
   ].join('\n');
 
@@ -796,6 +817,8 @@ function applyPlan(vault, options = {}) {
   const hostAllowed = !config.referenceHost || sameHost(config.referenceHost, host);
   if (write && !hostAllowed) throw new WrongHostError(config.referenceHost, host);
   const inventory = options.inventory || collected.inventory;
+  // A caller-supplied inventory (the tests) did not come through the fold.
+  const folded = options.inventory ? [] : (collected.folded || []);
 
   // CRITICAL 3: a missing/empty library_path degrades harmlessly for
   // read-only scan/diff (path.join(vault, '') is just the vault root, and
@@ -1011,6 +1034,7 @@ function applyPlan(vault, options = {}) {
       // (or a human reading the preview) can name every note that was left
       // untouched on purpose, not just the ones that were acted on.
       conflicts,
+      folded,
       libraryPathWarning,
       referenceHost: config.referenceHost, host, hostAllowed,
     };
@@ -1063,6 +1087,7 @@ function applyPlan(vault, options = {}) {
     // relocated, retired, renamed, or unchanged), but they still need to be
     // NAMED on the result so a report can say what was left alone and why.
     conflicts,
+    folded,
   };
   writeFindings(vault, result, { now });
   return result;
