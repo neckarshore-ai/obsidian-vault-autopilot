@@ -101,6 +101,11 @@ function describeConflict(c) {
     const orts = c.detail.entries.map((e) => e.ort).join(', ');
     return `duplicate-inventory-entry: ${c.detail.name} (${c.detail.herkunft}) at ${orts}`;
   }
+  if (c.kind === 'ambiguous-ort-match') {
+    // The generic fallback would JSON-dump whole note objects, prose included.
+    const titles = c.detail.notes.map((n) => n.title).join(', ');
+    return `ambiguous-ort-match: ${c.detail.name} at ${c.detail.ort} (${c.detail.entries.length} inventory, ${c.detail.notes.length} notes: ${titles})`;
+  }
   if (c.kind === 'unstampable-note') {
     return `unstampable-note: ${c.detail.path} (missing: ${c.detail.missing})`;
   }
