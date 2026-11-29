@@ -161,8 +161,9 @@ function foldedLines(folded) {
   ];
 }
 
-function collect(vault) {
-  const config = loadConfig(vault);
+// `config` may be passed in by a caller that already read it (applyPlan reads
+// it first, to check the host before any inventory is read).
+function collect(vault, config = loadConfig(vault)) {
   const { inventory, folded, warnings } = buildInventoryWithFolds({
     ownSkillsDir: path.join(os.homedir(), '.claude', 'skills'),
     installedPluginsPath: path.join(os.homedir(), '.claude', 'plugins', 'installed_plugins.json'),
@@ -262,6 +263,14 @@ function renderApplyPreview(result) {
   return lines.join('\n');
 }
 
+// scan and diff name the reference host when one is configured (#126).
+function writeHostLine(config) {
+  if (!config.referenceHost) return;
+  const host = currentHost();
+  process.stdout.write(`reference host: ${config.referenceHost} (this machine: ${host})`
+    + `${sameHost(config.referenceHost, host) ? '' : ' -- --write refuses here'}\n`);
+}
+
 function main(argv) {
   const [command, vault, ...rest] = argv;
   if (!command || !vault) {
@@ -304,6 +313,7 @@ function main(argv) {
   }
   const { config, inventory, folded, notes } = collect(vault);
   if (command === 'scan') {
+    writeHostLine(config);
     process.stdout.write(`${inventory.length} skills, ${notes.length} notes\n`);
     return 0;
   }
@@ -313,11 +323,7 @@ function main(argv) {
     // apply would decline is the one divergence this command must not have.
     const raw = diffLibrary(inventory, notes);
     const { verified, unverified } = verifyRetirements(raw.retired);
-    if (config.referenceHost) {
-      const host = currentHost();
-      process.stdout.write(`reference host: ${config.referenceHost} (this machine: ${host})`
-        + `${sameHost(config.referenceHost, host) ? '' : ' -- --write refuses here'}\n`);
-    }
+    writeHostLine(config);
     process.stdout.write(`${renderPreview({ ...raw, retired: verified, unverified, folded })}\n`);
     return 0;
   }
@@ -809,13 +815,15 @@ function applyPlan(vault, options = {}) {
   // ONE collect call. Two would re-scan every plugin directory on disk for a
   // single value, and on a live-edited vault the second call's notes could differ
   // from the first -- an inconsistency, not merely waste.
-  const collected = collect(vault);
-  const { config, libraryDir, notes } = collected;
-  // Checked before anything else that could write: the one guard that does not
-  // depend on the plan at all. `options.host` exists for the tests.
+  // The host check comes before collect(): on a machine that is not the
+  // reference, a broken installed_plugins.json must not turn the refusal
+  // into an inventory error (CodeRabbit on #127). `options.host` is for tests.
+  const config = loadConfig(vault);
   const host = options.host || currentHost();
   const hostAllowed = !config.referenceHost || sameHost(config.referenceHost, host);
   if (write && !hostAllowed) throw new WrongHostError(config.referenceHost, host);
+  const collected = collect(vault, config);
+  const { libraryDir, notes } = collected;
   const inventory = options.inventory || collected.inventory;
   // A caller-supplied inventory (the tests) did not come through the fold.
   const folded = options.inventory ? [] : (collected.folded || []);

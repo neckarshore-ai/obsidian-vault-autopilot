@@ -104,3 +104,29 @@ test('diff names the reference host and this machine', () => {
   }
   assert.match(stdout, /reference host: definitely-not-this-machine-126 \(this machine: .+\) -- --write refuses here/);
 });
+
+test('scan names the reference host and this machine (CodeRabbit on #127)', () => {
+  const f = vaultFixture('definitely-not-this-machine-126');
+  const outWrite = process.stdout.write;
+  let stdout = '';
+  process.stdout.write = (s) => { stdout += s; return true; };
+  try {
+    assert.strictEqual(main(['scan', f.vault]), 0);
+  } finally {
+    process.stdout.write = outWrite;
+  }
+  assert.match(stdout, /reference host: definitely-not-this-machine-126 \(this machine: .+\) -- --write refuses here/);
+});
+
+test('the host is checked before the inventory is read (CodeRabbit on #127)', () => {
+  const f = vaultFixture('M2mini');
+  const plugins = path.join(process.env.HOME, '.claude', 'plugins');
+  fs.mkdirSync(plugins, { recursive: true });
+  const manifest = path.join(plugins, 'installed_plugins.json');
+  fs.writeFileSync(manifest, 'null');
+  try {
+    assert.throws(() => applyPlan(f.vault, { write: true, host: 'M5air' }), (err) => err instanceof WrongHostError);
+  } finally {
+    fs.rmSync(manifest);
+  }
+});
