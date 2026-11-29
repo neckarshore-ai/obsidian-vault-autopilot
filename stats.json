@@ -1,15 +1,15 @@
 {
   "repo": "neckarshore-skills/obsidian-vault-autopilot",
-  "audited_sha": "dd8f5d25083ee8f8e4822b9bc8c9bd716e390b3e",
+  "audited_sha": "83712569e220893905ba307fc2a6bcdb501d9378",
   "red": false,
   "red_detail": null,
   "tests": {
-    "total": 493,
+    "total": 502,
     "byType": {
-      "unit": 493
+      "unit": 502
     },
     "declared": {},
     "lenses": {}
   },
-  "updatedAt": "2026-11-29T05:48:45Z"
+  "updatedAt": "2026-11-29T06:19:31Z"
 }
