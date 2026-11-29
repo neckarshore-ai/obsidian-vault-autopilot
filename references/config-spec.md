@@ -164,6 +164,8 @@ Every section above puts **bare** keys inside its fence under an H2 heading (`##
 
 Two source classes are **always** read and cannot be configured away: `~/.claude/skills/` and every install path in `installed_plugins.json`. `source_roots` only adds to them, which is why the `_extend` / `_override` semantics documented at the top of this file do not apply here.
 
+A source root may also be the repo of an installed plugin. If its `.claude-plugin/plugin.json` declares the same `name` as the installed plugin, the two are folded: each skill found in both is listed once, at the source root's path. This lets one config, synced between machines, list the repos of the plugins you develop whether or not they are installed on a given machine.
+
 ### Config File Example
 
 The `## Global` fence below is present on purpose: it proves the two shapes coexist. The reader scans every yaml fence and takes the first one containing `skill_library:` at column 0.

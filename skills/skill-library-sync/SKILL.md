@@ -92,6 +92,16 @@ origin, two still-unmatched notes record the same skill at the same `ort`, the
 run cannot tell which one is meant and reports an `ambiguous-ort-match` conflict instead of creating or retiring either - merge
 the two notes by hand.
 
+A plugin you develop can be installed and listed under `source_roots` at the
+same time. When the root's `.claude-plugin/plugin.json` names the same plugin
+as an installed entry, each skill present in both is one skill: the source
+root's location wins and the installed copy is listed under `folded`, one
+`fold:` line each. The repo path carries no version and exists on a Mac without
+the install, so one synced config gives the same `ort` on every Mac. A root
+without a readable `plugin.json` is not folded; if its skills share a name and
+origin with an installed plugin, a `warnung` on stderr names it and the
+`duplicate-inventory-entry` conflict stays.
+
 Show this output to the user. Do not proceed without an explicit confirmation.
 
 ## Step 3 - Apply
