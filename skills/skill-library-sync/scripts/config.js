@@ -10,14 +10,14 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const DEFAULTS = { libraryPath: '', retiredSubfolder: 'Entfallen', sourceRoots: [] };
+const DEFAULTS = { libraryPath: '', retiredSubfolder: 'Entfallen', sourceRoots: [], referenceHost: '' };
 
 function expandHome(p) {
   const s = String(p).trim();
   return s.startsWith('~') ? path.join(os.homedir(), s.slice(1)) : s;
 }
 
-// A deliberately small YAML reader: this section is two scalars and a list, and
+// A deliberately small YAML reader: this section is three scalars and a list, and
 // pulling in a parser for that would be the larger risk. Only two forms are
 // supported: a 2-space-indented `key: value` scalar and a 4-space-indented
 // `- item` list entry, both under a `skill_library:` key at column 0 — inline
@@ -35,6 +35,7 @@ function parseSection(lines, start) {
       const value = scalar[2].trim().replace(/^["']|["']$/g, '');
       if (scalar[1] === 'library_path') out.libraryPath = value;
       if (scalar[1] === 'retired_subfolder') out.retiredSubfolder = value;
+      if (scalar[1] === 'reference_host') out.referenceHost = value;
     } else if (/^ {2}source_roots(_extend)?: *$/.test(line)) {
       inList = true;
     } else if (item && inList) {
@@ -70,6 +71,7 @@ function loadConfig(vaultPath) {
     libraryPath: section.libraryPath || DEFAULTS.libraryPath,
     retiredSubfolder: section.retiredSubfolder || DEFAULTS.retiredSubfolder,
     sourceRoots: (section.sourceRoots || []).map(expandHome),
+    referenceHost: section.referenceHost || DEFAULTS.referenceHost,
   };
 }
 

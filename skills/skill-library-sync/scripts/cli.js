@@ -19,6 +19,7 @@ const path = require('node:path');
 const { parseNote, isReplaceableZone, NOTES_HEADING } = require('./library.js');
 const { noteTitle, renderNote, renderIndex, carryFrontmatter } = require('./render.js');
 const { buildInventoryWithFolds } = require('./inventory.js');
+const { currentHost, sameHost } = require('./host.js');
 const { diffLibrary } = require('./diff.js');
 const { loadConfig, expandHome } = require('./config.js');
 
@@ -160,8 +161,9 @@ function foldedLines(folded) {
   ];
 }
 
-function collect(vault) {
-  const config = loadConfig(vault);
+// `config` may be passed in by a caller that already read it (applyPlan reads
+// it first, to check the host before any inventory is read).
+function collect(vault, config = loadConfig(vault)) {
   const { inventory, folded, warnings } = buildInventoryWithFolds({
     ownSkillsDir: path.join(os.homedir(), '.claude', 'skills'),
     installedPluginsPath: path.join(os.homedir(), '.claude', 'plugins', 'installed_plugins.json'),
@@ -246,6 +248,10 @@ function renderApplyResult(result) {
 // library-path warning.
 function renderApplyPreview(result) {
   const lines = [];
+  if (result.referenceHost) {
+    lines.push(`reference host: ${result.referenceHost} (this machine: ${result.host})`
+      + (result.hostAllowed ? '' : ' -- --write refuses here'));
+  }
   if (result.libraryPathWarning) lines.push(`warning: ${result.libraryPathWarning}`);
   lines.push(`planned:   ${result.planned}`);
   lines.push(`unchanged: ${result.unchanged}`);
@@ -255,6 +261,14 @@ function renderApplyPreview(result) {
   for (const c of result.conflicts) lines.push(`  conflict: ${describeConflict(c)}`);
   lines.push(...foldedLines(result.folded));
   return lines.join('\n');
+}
+
+// scan and diff name the reference host when one is configured (#126).
+function writeHostLine(config) {
+  if (!config.referenceHost) return;
+  const host = currentHost();
+  process.stdout.write(`reference host: ${config.referenceHost} (this machine: ${host})`
+    + `${sameHost(config.referenceHost, host) ? '' : ' -- --write refuses here'}\n`);
 }
 
 function main(argv) {
@@ -287,6 +301,7 @@ function main(argv) {
         return 1;
       }
       if (err instanceof LibraryPathNotConfiguredError
+        || err instanceof WrongHostError
         || err instanceof LibraryDirectoryMissingError
         || err instanceof IndexMalformedError
         || err instanceof IndexRowLossError) {
@@ -296,8 +311,9 @@ function main(argv) {
       throw err;
     }
   }
-  const { inventory, folded, notes } = collect(vault);
+  const { config, inventory, folded, notes } = collect(vault);
   if (command === 'scan') {
+    writeHostLine(config);
     process.stdout.write(`${inventory.length} skills, ${notes.length} notes\n`);
     return 0;
   }
@@ -307,6 +323,7 @@ function main(argv) {
     // apply would decline is the one divergence this command must not have.
     const raw = diffLibrary(inventory, notes);
     const { verified, unverified } = verifyRetirements(raw.retired);
+    writeHostLine(config);
     process.stdout.write(`${renderPreview({ ...raw, retired: verified, unverified, folded })}\n`);
     return 0;
   }
@@ -346,6 +363,21 @@ class EmptyInventoryError extends Error {
 // path.join(vault, '') is the vault root -- harmless while every command was
 // read-only, not harmless once apply writes. Two distinct causes, two
 // distinct messages, so a reader knows which one to fix.
+// Issue #126: the inventory is the running machine's, so a library kept from
+// one machine is rebuilt in another machine's picture by one --write there.
+// Exit 2 like the other guard errors: the invocation was fine, the machine is
+// not the one the config allows to write.
+class WrongHostError extends Error {
+  constructor(referenceHost, host) {
+    super(`Refusing to write: this library is kept from "${referenceHost}" `
+      + `(skill_library.reference_host), this machine is "${host}". The inventory `
+      + 'is per machine, so a write here would rebuild the library in this '
+      + "machine's picture. Nothing written. Run apply --write on "
+      + `"${referenceHost}", or change reference_host if this machine is the new reference.`);
+    this.name = 'WrongHostError';
+  }
+}
+
 class LibraryPathNotConfiguredError extends Error {
   constructor() {
     super('Refusing to write: no library_path is configured '
@@ -783,8 +815,15 @@ function applyPlan(vault, options = {}) {
   // ONE collect call. Two would re-scan every plugin directory on disk for a
   // single value, and on a live-edited vault the second call's notes could differ
   // from the first -- an inconsistency, not merely waste.
-  const collected = collect(vault);
-  const { config, libraryDir, notes } = collected;
+  // The host check comes before collect(): on a machine that is not the
+  // reference, a broken installed_plugins.json must not turn the refusal
+  // into an inventory error (CodeRabbit on #127). `options.host` is for tests.
+  const config = loadConfig(vault);
+  const host = options.host || currentHost();
+  const hostAllowed = !config.referenceHost || sameHost(config.referenceHost, host);
+  if (write && !hostAllowed) throw new WrongHostError(config.referenceHost, host);
+  const collected = collect(vault, config);
+  const { libraryDir, notes } = collected;
   const inventory = options.inventory || collected.inventory;
   // A caller-supplied inventory (the tests) did not come through the fold.
   const folded = options.inventory ? [] : (collected.folded || []);
@@ -1005,6 +1044,7 @@ function applyPlan(vault, options = {}) {
       conflicts,
       folded,
       libraryPathWarning,
+      referenceHost: config.referenceHost, host, hostAllowed,
     };
   }
 
@@ -1063,7 +1103,7 @@ function applyPlan(vault, options = {}) {
 
 module.exports = {
   readLibrary, renderPreview, collect, main,
-  applyPlan, MassChangeError, EmptyInventoryError,
+  applyPlan, MassChangeError, EmptyInventoryError, WrongHostError,
   LibraryPathNotConfiguredError, LibraryDirectoryMissingError, RetireCapError,
   IndexMalformedError, IndexRowLossError,
   rebuildIndex, writeFindings, verifyRetirements,

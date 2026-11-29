@@ -160,7 +160,8 @@ Every section above puts **bare** keys inside its fence under an H2 heading (`##
 |---|-----|---------|------|-------------|
 | 1 | `library_path` | *(empty)* | Path, vault-relative | Folder holding the Skill Library notes. Not home-expanded — it is a path inside the vault, not on disk. Empty means unconfigured; see the warning below. |
 | 2 | `retired_subfolder` | `Entfallen` | String | Subfolder under `library_path` that retired notes are moved into. Never deleted, only relocated and re-labelled. |
-| 3 | `source_roots` | `[]` | List | Additional repository roots whose `skills/` subdirectory holds skills that are not installed as plugins. `~` is expanded. Additive by construction — see below. |
+| 3 | `reference_host` | *(empty)* | String | The one machine allowed to run `apply --write`. The inventory is per machine (its own skills and installed plugins), so with a vault synced between machines a write from another one rebuilds the library in that machine's picture. On macOS the name is `scutil --get LocalHostName` (System Settings > Sharing), elsewhere the host name; compared without regard to case. Empty means any machine may write. |
+| 4 | `source_roots` | `[]` | List | Additional repository roots whose `skills/` subdirectory holds skills that are not installed as plugins. `~` is expanded. Additive by construction — see below. |
 
 Two source classes are **always** read and cannot be configured away: `~/.claude/skills/` and every install path in `installed_plugins.json`. `source_roots` only adds to them, which is why the `_extend` / `_override` semantics documented at the top of this file do not apply here.
 

@@ -102,6 +102,11 @@ without a readable `plugin.json` is not folded; if its skills share a name and
 origin with an installed plugin, a `warnung` on stderr names it and the
 `duplicate-inventory-entry` conflict stays.
 
+If the config sets `reference_host` and this is another machine, the output
+starts with `reference host: <name> (this machine: <name>) -- --write refuses here`.
+Tell the user before anything else: on this machine the library can be looked
+at, not written.
+
 Show this output to the user. Do not proceed without an explicit confirmation.
 
 ## Step 3 - Apply
