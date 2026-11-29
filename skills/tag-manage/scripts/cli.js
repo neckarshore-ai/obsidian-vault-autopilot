@@ -186,6 +186,25 @@ function excludeReportArtifacts(notes, dir, reportDirAbs) {
   return notes.filter((n) => !(isInside(reportDirAbs, n.path) && isReportArtifact(n, markerEligible)));
 }
 
+// Issue #109: a report is a record and is never overwritten. Two runs in the same
+// UTC minute (a canary, then the rest) share a stamp, and with an explicit --date
+// every run of that date does. The first free name wins: `<base>.md`, then
+// `<base> (2).md`, `<base> (3).md`, created exclusively. isReportArtifact still matches the
+// numbered names, so they stay out of the next scan.
+function writeUniqueReport(dirAbs, base, content) {
+  // 'wx' creates the file or fails with EEXIST, so two overlapping runs can never
+  // pick the same name and replace each other (CodeRabbit on #128).
+  for (let n = 1; ; n += 1) {
+    const candidate = path.join(dirAbs, n === 1 ? `${base}.md` : `${base} (${n}).md`);
+    try {
+      fs.writeFileSync(candidate, content, { encoding: 'utf8', flag: 'wx' });
+      return candidate;
+    } catch (err) {
+      if (err.code !== 'EEXIST') throw err;
+    }
+  }
+}
+
 function runAudit(dir, { date, fileStamp = '', defaultsPath, configText, reportDirAbs, nameSuffix = '' }) {
   const dict = loadConfig({ defaultsPath, configText });
   const tagOpts = { body: dict.bodyTags !== 'report' };
@@ -222,8 +241,7 @@ function runAudit(dir, { date, fileStamp = '', defaultsPath, configText, reportD
   let reportPath = null;
   if (reportDirAbs) {
     fs.mkdirSync(reportDirAbs, { recursive: true });
-    reportPath = path.join(reportDirAbs, `${date}${fileStamp ? ' ' + fileStamp : ''} Tag Analysis Report - Vault-wide${nameSuffix}.md`);
-    fs.writeFileSync(reportPath, report, 'utf8');
+    reportPath = writeUniqueReport(reportDirAbs, `${date}${fileStamp ? ' ' + fileStamp : ''} Tag Analysis Report - Vault-wide${nameSuffix}`, report);
     fs.writeFileSync(path.join(reportDirAbs, `.tag-manage-recommendations.json`), JSON.stringify(recommendations, null, 2), 'utf8');
     // Separate nest file (dot-prefixed -> never scanned: not .md, not walked).
     // Applied via the existing `--from-recs <nest file> --ids ...` path; no new write code.
@@ -364,8 +382,8 @@ function runInduce(dir, { reportDirAbs, date, fileStamp = '', scope = 'Vault-wid
   // above is always written (dot-prefixed -> walkMarkdown skips it at root, no self-poisoning).
   let notePath = null;
   if (reportDirAbs) {
-    notePath = path.join(reportDirAbs, `${date}${fileStamp ? ' ' + fileStamp : ''} Tag Organize Proposal - ${scope}.md`);
-    fs.writeFileSync(notePath, renderProposal({ scope, date, clusters, excluded }), 'utf8');
+    fs.mkdirSync(reportDirAbs, { recursive: true });
+    notePath = writeUniqueReport(reportDirAbs, `${date}${fileStamp ? ' ' + fileStamp : ''} Tag Organize Proposal - ${scope}`, renderProposal({ scope, date, clusters, excluded }));
   }
   return { clusters, outPath, notePath };
 }
