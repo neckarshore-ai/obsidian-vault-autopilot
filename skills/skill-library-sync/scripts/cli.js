@@ -19,6 +19,7 @@ const path = require('node:path');
 const { parseNote, isReplaceableZone, NOTES_HEADING } = require('./library.js');
 const { noteTitle, renderNote, renderIndex, carryFrontmatter } = require('./render.js');
 const { buildInventory } = require('./inventory.js');
+const { currentHost, sameHost } = require('./host.js');
 const { diffLibrary } = require('./diff.js');
 const { loadConfig, expandHome } = require('./config.js');
 
@@ -230,6 +231,10 @@ function renderApplyResult(result) {
 // library-path warning.
 function renderApplyPreview(result) {
   const lines = [];
+  if (result.referenceHost) {
+    lines.push(`reference host: ${result.referenceHost} (this machine: ${result.host})`
+      + (result.hostAllowed ? '' : ' -- --write refuses here'));
+  }
   if (result.libraryPathWarning) lines.push(`warning: ${result.libraryPathWarning}`);
   lines.push(`planned:   ${result.planned}`);
   lines.push(`unchanged: ${result.unchanged}`);
@@ -270,6 +275,7 @@ function main(argv) {
         return 1;
       }
       if (err instanceof LibraryPathNotConfiguredError
+        || err instanceof WrongHostError
         || err instanceof LibraryDirectoryMissingError
         || err instanceof IndexMalformedError
         || err instanceof IndexRowLossError) {
@@ -279,7 +285,7 @@ function main(argv) {
       throw err;
     }
   }
-  const { inventory, notes } = collect(vault);
+  const { config, inventory, notes } = collect(vault);
   if (command === 'scan') {
     process.stdout.write(`${inventory.length} skills, ${notes.length} notes\n`);
     return 0;
@@ -290,6 +296,11 @@ function main(argv) {
     // apply would decline is the one divergence this command must not have.
     const raw = diffLibrary(inventory, notes);
     const { verified, unverified } = verifyRetirements(raw.retired);
+    if (config.referenceHost) {
+      const host = currentHost();
+      process.stdout.write(`reference host: ${config.referenceHost} (this machine: ${host})`
+        + `${sameHost(config.referenceHost, host) ? '' : ' -- --write refuses here'}\n`);
+    }
     process.stdout.write(`${renderPreview({ ...raw, retired: verified, unverified })}\n`);
     return 0;
   }
@@ -329,6 +340,21 @@ class EmptyInventoryError extends Error {
 // path.join(vault, '') is the vault root -- harmless while every command was
 // read-only, not harmless once apply writes. Two distinct causes, two
 // distinct messages, so a reader knows which one to fix.
+// Issue #126: the inventory is the running machine's, so a library kept from
+// one machine is rebuilt in another machine's picture by one --write there.
+// Exit 2 like the other guard errors: the invocation was fine, the machine is
+// not the one the config allows to write.
+class WrongHostError extends Error {
+  constructor(referenceHost, host) {
+    super(`Refusing to write: this library is kept from "${referenceHost}" `
+      + `(skill_library.reference_host), this machine is "${host}". The inventory `
+      + 'is per machine, so a write here would rebuild the library in this '
+      + "machine's picture. Nothing written. Run apply --write on "
+      + `"${referenceHost}", or change reference_host if this machine is the new reference.`);
+    this.name = 'WrongHostError';
+  }
+}
+
 class LibraryPathNotConfiguredError extends Error {
   constructor() {
     super('Refusing to write: no library_path is configured '
@@ -764,6 +790,11 @@ function applyPlan(vault, options = {}) {
   // from the first -- an inconsistency, not merely waste.
   const collected = collect(vault);
   const { config, libraryDir, notes } = collected;
+  // Checked before anything else that could write: the one guard that does not
+  // depend on the plan at all. `options.host` exists for the tests.
+  const host = options.host || currentHost();
+  const hostAllowed = !config.referenceHost || sameHost(config.referenceHost, host);
+  if (write && !hostAllowed) throw new WrongHostError(config.referenceHost, host);
   const inventory = options.inventory || collected.inventory;
 
   // CRITICAL 3: a missing/empty library_path degrades harmlessly for
@@ -981,6 +1012,7 @@ function applyPlan(vault, options = {}) {
       // untouched on purpose, not just the ones that were acted on.
       conflicts,
       libraryPathWarning,
+      referenceHost: config.referenceHost, host, hostAllowed,
     };
   }
 
@@ -1038,7 +1070,7 @@ function applyPlan(vault, options = {}) {
 
 module.exports = {
   readLibrary, renderPreview, collect, main,
-  applyPlan, MassChangeError, EmptyInventoryError,
+  applyPlan, MassChangeError, EmptyInventoryError, WrongHostError,
   LibraryPathNotConfiguredError, LibraryDirectoryMissingError, RetireCapError,
   IndexMalformedError, IndexRowLossError,
   rebuildIndex, writeFindings, verifyRetirements,

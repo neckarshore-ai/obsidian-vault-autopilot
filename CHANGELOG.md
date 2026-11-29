@@ -10,6 +10,10 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 ## [Unreleased]
 
+### Added
+
+- **`skill-library-sync`: `reference_host` keeps writes on one machine** (#126). The inventory is per machine, so with a vault synced between two Macs a confirmed `apply --write` on the second rebuilt the library in its picture (measured on a real library: 26 notes created, 48 moved to the retired folder, and the retire guard let it through). With `reference_host` set, `scan`, `diff` and the `apply` preview still run anywhere and name the reference machine; `apply --write` elsewhere refuses with exit 2 and writes nothing. Unset, nothing changes.
+
 ### Changed
 
 - **`tag-manage`: one canonical for AI agents** (#106). The shipped dictionary mapped `ai-agents` to `AI-Agents` but `aiagent` to `AIAgent`, so one vault could end up with two canonicals for one concept. Every spelling now resolves to `AI-Agents`. If you adopted `AIAgent` after v0.5.0, the next audit recommends renaming it to `AI-Agents`; to keep `AIAgent`, add `"aiagent": "AIAgent"` under `compounds` in your config.

@@ -92,6 +92,11 @@ origin, two still-unmatched notes record the same skill at the same `ort`, the
 run cannot tell which one is meant and reports an `ambiguous-ort-match` conflict instead of creating or retiring either - merge
 the two notes by hand.
 
+If the config sets `reference_host` and this is another machine, the output
+starts with `reference host: <name> (this machine: <name>) -- --write refuses here`.
+Tell the user before anything else: on this machine the library can be looked
+at, not written.
+
 Show this output to the user. Do not proceed without an explicit confirmation.
 
 ## Step 3 - Apply
