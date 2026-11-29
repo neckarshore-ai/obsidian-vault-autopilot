@@ -90,6 +90,9 @@ function renderNote(entry, notesZone, carry) {
     '',
     `**Ort:** \`${entry.ort}\``,
     '',
+    // Issue #122: the body mirrors the frontmatter field `plugin`. Notes written
+    // before this renderer carried the line, and a relocate dropped it.
+    ...(entry.plugin ? [`**Plugin/Version:** \`${entry.plugin}\``, ''] : []),
     `**Herkunft:** ${entry.herkunft} · **Status:** ${entry.status}`,
     '',
     NOTES_HEADING,
