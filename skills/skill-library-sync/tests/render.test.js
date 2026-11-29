@@ -77,3 +77,22 @@ test('renderIndex numbers rows 1..N with no gaps and sorts A to Z', () => {
   assert.match(rows[0], /^\| 1 \| \[\[Skill – a\]\]/);
   assert.match(rows[1], /^\| 2 \| \[\[Skill – b\]\]/);
 });
+
+// Issue #122: notes written before render.js existed carry a body line
+// `**Plugin/Version:**` under `**Ort:**`. A relocate re-rendered them without
+// it, so the visible body lost what the user had read there. The line follows
+// the frontmatter field `plugin`: rendered when it is set, absent when empty.
+test('a note with a plugin shows it in the body (#122)', () => {
+  const entry = { ...ENTRY, plugin: 'claude-plugins-official/sentry@1.0.0' };
+  const out = renderNote(entry, '');
+  assert.ok(out.includes('**Plugin/Version:** `claude-plugins-official/sentry@1.0.0`'), 'plugin line missing');
+  const body = out.slice(out.indexOf('# Skill'));
+  assert.ok(body.indexOf('**Ort:**') < body.indexOf('**Plugin/Version:**'), 'plugin line not under Ort');
+  assert.ok(body.indexOf('**Plugin/Version:**') < body.indexOf('**Herkunft:**'), 'plugin line not above Herkunft');
+});
+
+test('a note without a plugin has no plugin line (#122)', () => {
+  const out = renderNote({ ...ENTRY, plugin: '' }, '');
+  assert.ok(!out.includes('Plugin/Version'), 'empty plugin rendered a line');
+  assert.ok(!/\n\n\n/.test(out.slice(0, out.indexOf('## Notizen'))), 'empty plugin left a gap');
+});
