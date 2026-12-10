@@ -10,6 +10,10 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 ## [Unreleased]
 
+### Documentation
+
+- **The docs say what the skills do.** README and ROADMAP no longer list `aliases`, `source` and `priority` as fields `property-enrich` fills (it fills `title`, `created`, `modified`); ROADMAP no longer calls v0.2.0 the current release (it is v0.5.0); shipped examples and assets no longer carry folder names from the maintainer's own vault (the inbox-drafts base now filters `Inbox`, adapt it to yours).
+
 ### Added
 
 - **`skill-library-sync`: `reference_host` keeps writes on one machine** (#126). The inventory is per machine, so with a vault synced between two Macs a confirmed `apply --write` on the second rebuilt the library in its picture (measured on a real library: 26 notes created, 48 moved to the retired folder, and the retire guard let it through). With `reference_host` set, `scan`, `diff` and the `apply` preview still run anywhere and name the reference machine; `apply --write` elsewhere refuses with exit 2 and writes nothing. Unset, nothing changes.

@@ -182,7 +182,7 @@ cooldown_days: 0
 
 ```yaml
 skill_library:
-  library_path: "020_Processes/Library Meta/Skill Library"
+  library_path: "Library Meta/Skill Library"
   retired_subfolder: "Entfallen"
   source_roots:
     - "~/Developer/projects/neckarshore-skills/photo-autopilot"

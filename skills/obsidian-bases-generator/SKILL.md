@@ -177,4 +177,4 @@ The dashboard-worthy properties (above the ~20% coverage floor), captured verbat
 | `source` | 471 | 29% | apify/instagram-scraper (42), … |
 | `last_modified` | 418 | 26% | dates |
 
-Everything else scanned below 20% coverage (weak targets, not led with). Folder inventory: `020_Processes` (462), `030_Systems` (417), `010_Outcomes` (339), `001_Inbox` (332), `099_Archive` (37). Research-tag sub-scan: 41 notes, category tags Trading (11) / Finance (9) / OpenSource (8, incl. nested `OpenSource/AI-ML`) / Software (4, incl. nested `Software/DevTools`, `Software/Infrastructure`); status draft (22) / abandoned (1).
+Everything else scanned below 20% coverage (weak targets, not led with). Folder inventory: five top-level folders, from 462 notes down to 37. Research-tag sub-scan: 41 notes, category tags Trading (11) / Finance (9) / OpenSource (8, incl. nested `OpenSource/AI-ML`) / Software (4, incl. nested `Software/DevTools`, `Software/Infrastructure`); status draft (22) / abandoned (1).
