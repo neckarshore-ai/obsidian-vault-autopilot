@@ -12,7 +12,7 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 ## [0.6.0] — 2026-12-10
 
-> **Safety release.** Before 0.6.0, `property-enrich` and `property-describe` wrote titles and descriptions unquoted. A value such as `Dossier: Example GmbH`, `**Bold heading**` or a description with an apostrophe made the whole frontmatter of the note unparseable, and Obsidian then showed no properties for it. 0.6.0 quotes every written value and checks every written note. If you ran either skill before, check your vault with the command in the release notes.
+> **Safety release.** Before 0.6.0, `property-enrich` and `property-describe` wrote titles and descriptions unquoted. A value such as `Dossier: Example GmbH`, `**Bold heading**` or a description with an apostrophe made the whole frontmatter of the note unparseable, and Obsidian then showed no properties for it. 0.6.0 single-quotes every free-text value a skill writes (titles, descriptions; dates and lists stay as they are) and checks the notes it writes: Claude's Write/Edit through a plugin hook, OVA's own Node scripts in code before the write, and writes made through other scripts only by an instruction in each SKILL.md, not by a mechanism. If you ran either skill before, check your vault with the command in the release notes.
 
 ### Documentation
 

@@ -21,7 +21,7 @@ in full before processing sensitive content.
 
 **Eleven skills** manage your vault automatically: four launch-scope skills validated to Gold-Run coverage (three stable, `property-describe` still beta), plus seven more shipped in beta and usable today.
 
-> **New in v0.6.0 (safety release):** every value a skill writes is quoted, and every written note is checked after the write and restored if the write broke it. If you ran `property-enrich` or `property-describe` before, check your vault (command in the [v0.6.0 release notes](CHANGELOG.md)). `note-quality-check` shows a note's content before anything goes to the trash; `skill-library-sync` no longer walks the vault root or retires live skills.
+> **New in v0.6.0 (safety release):** every free-text value a skill writes (titles, descriptions) is single-quoted, and written notes are checked: by a plugin hook for Claude's Write/Edit, in code before the write for OVA's own scripts, and by a SKILL.md instruction (not a mechanism) for other script writes. If you ran `property-enrich` or `property-describe` before, check your vault (command in the [v0.6.0 release notes](CHANGELOG.md)). `note-quality-check` shows a note's content before anything goes to the trash; `skill-library-sync` no longer walks the vault root or retires live skills.
 
 ### Launch-scope skills (Gold-Run validated)
 
