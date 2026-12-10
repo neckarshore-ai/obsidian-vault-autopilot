@@ -89,6 +89,10 @@ Quote the **raw** value. A value that already starts and ends with `'` is text l
 | `A team's weekly review` | `description: 'A team''s weekly review'` |
 | `[Checklist](https://example.com)` | `title: '[Checklist](https://example.com)'` |
 
+**Reading a value back:** compare and measure the *unquoted* value. A value in single quotes is read without the outer quotes and with `''` turned back into `'`; a value in double quotes is read without the outer quotes. So `'TBD'` and `TBD` are the same placeholder, and the "shorter than 10 characters" test counts the text, not the quotes.
+
+**Fixed tokens stay unquoted:** a placeholder the skill writes from a fixed list, such as `description: TBD`, is a controlled value and is written as is.
+
 Reference implementation: `quoteValue()` in `scripts/lib/frontmatter-check.js` (Node, no dependencies). A Python write may use the same three steps; `"'" + v.replace("'", "''") + "'"` after step 1 is the whole rule.
 
 ## Post-write parse check

@@ -36,7 +36,7 @@ This skill reads full note content and generates AI summaries. It is the most ex
 
 Process only if ALL true:
 1. Has real content (2+ sentences beyond frontmatter/headings)
-2. `description` is missing, empty, or placeholder (`TBD`, `TODO`, `...`, `PLACEHOLDER`, `FIXME`, any string < 10 chars)
+2. `description` is missing, empty, or placeholder (`TBD`, `TODO`, `...`, `PLACEHOLDER`, `FIXME`, any string < 10 chars), judged on the unquoted value (`'TBD'` is `TBD`; `references/yaml-edits.md` § "Quoting written values", reading a value back)
 3. Not protected (`status: permanent` or `status: evergreen`)
 
 **Too-thin notes** (< 2 sentences): write `description: TBD` and move on. Skip if already `TBD`.
