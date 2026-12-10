@@ -16,7 +16,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { checkNote, extractFrontmatter } = require('../scripts/lib/frontmatter-check.js');
+const { checkNote } = require('../scripts/lib/frontmatter-check.js');
 
 function readStdin() {
   try { return fs.readFileSync(0, 'utf8'); } catch { return ''; }
@@ -28,7 +28,8 @@ function real(p) {
 
 function inside(child, parent) {
   const rel = path.relative(parent, child);
-  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+  // A parent segment is '..' itself or '../'; a name such as '..draft' is a child.
+  return rel !== '' && rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
 }
 
 function findObsidianRoot(file) {
@@ -46,23 +47,6 @@ function noticeOnce(sessionId, msg) {
   const marker = path.join(os.tmpdir(), `ova-fm-hook-notice-${tag}`);
   try { fs.writeFileSync(marker, '', { flag: 'wx' }); } catch { return; }
   process.stdout.write(msg + '\n');
-}
-
-// For an Edit, check only when the edited text lands in the frontmatter or touches its fences.
-function editTouchesFrontmatter(text, input) {
-  const edits = Array.isArray(input.edits) ? input.edits : [input];
-  const fm = extractFrontmatter(text);
-  if (fm === null) {
-    return edits.some((e) => /(^|\n)---\s*(\n|$)/.test(String(e.new_string || '')));
-  }
-  if (fm.unclosed) return true;
-  const block = fm.lines.slice(0, fm.end + 1).join('\n');
-  return edits.some((e) => {
-    const ns = String(e.new_string || '');
-    const os_ = String(e.old_string || '');
-    if (/(^|\n)---\s*(\n|$)/.test(ns) || /(^|\n)---\s*(\n|$)/.test(os_)) return true;
-    return ns !== '' && block.includes(ns);
-  });
 }
 
 function main() {
@@ -83,9 +67,9 @@ function main() {
 
   let text;
   try { text = fs.readFileSync(abs, 'utf8'); } catch { return 0; }
-  const tool = payload.tool_name || '';
-  if (tool !== 'Write' && !editTouchesFrontmatter(text, input)) return 0;
-
+  // Every Write and Edit is checked. An earlier version skipped Edits whose new text did not
+  // appear in the frontmatter, which missed a deletion inside it (new_string ""). A body-only
+  // edit on a note that was already invalid stays silent through the originalFile test below.
   const r = checkNote(text);
   if (r.ok) return 0;
   // Claude Code passes the content before the write as tool_response.originalFile (null for

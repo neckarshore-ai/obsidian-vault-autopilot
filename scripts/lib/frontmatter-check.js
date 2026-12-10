@@ -55,6 +55,12 @@ function scanQuoted(text, pos, onBadEscape) {
         const n = text[i + 1];
         if (n === undefined) { i += 1; continue; } // escaped line break, continues on next line
         if (!VALID_DQ_ESCAPES.has(n)) onBadEscape(n);
+        const hexLen = n === 'x' ? 2 : n === 'u' ? 4 : n === 'U' ? 8 : 0;
+        if (hexLen) {
+          const hex = text.slice(i + 2, i + 2 + hexLen);
+          if (hex.length !== hexLen || !/^[0-9A-Fa-f]+$/.test(hex)) onBadEscape(n + hex);
+          i += 2 + hexLen; continue;
+        }
         i += 2; continue;
       }
       if (c === '"') return i + 1;
@@ -121,7 +127,7 @@ function checkFrontmatterLines(fm, base) {
         continue;
       } else if (cont.kind === 'flow') {
         if (indent <= cont.parentIndent) throw new FmError(L(i), 'bracket continues on a line that is not indented');
-        cont.buf += ' ' + content;
+        cont.buf += ' ' + stripFlowComment(content);
         const r = scanFlow(cont.buf, 0, L(i), anchors);
         if (r === -1) continue;
         assertTailEmpty(cont.buf.slice(r), L(i), 'bracket');
@@ -221,7 +227,9 @@ function checkFrontmatterLines(fm, base) {
   // Inner helpers close over state.
   function handleNode(text, col, parentIndent, i, inSeq) {
     // A list item's content may be a nested mapping "k: v".
-    if (inSeq && parseKey(text, L(i)) !== -1 && !/^["'[{]/.test(text)) {
+    // A quoted scalar followed by ':' is a key ("name": alpha); parseKey returns -1 for a
+    // standalone quoted item, so quotes need no exclusion here.
+    if (inSeq && parseKey(text, L(i)) !== -1 && !/^[[{]/.test(text)) {
       const k = parseKey(text, L(i));
       stack.push({ type: 'map', indent: col });
       let rest = text.slice(k + 1);
@@ -261,6 +269,7 @@ function checkFrontmatterLines(fm, base) {
       return null;
     }
     if (c0 === '[' || c0 === '{') {
+      v = stripFlowComment(v);
       const r = scanFlow(v, 0, L(i), anchors);
       if (r === -1) return { kind: 'flow', buf: v, parentIndent };
       assertTailEmpty(v.slice(r), L(i), 'bracket');
@@ -269,7 +278,10 @@ function checkFrontmatterLines(fm, base) {
     if (c0 === '|' || c0 === '>') {
       const hdr = stripComment(v).trimEnd();
       if (!/^[|>][+-]?[0-9]?$|^[|>][0-9][+-]$/.test(hdr)) throw new FmError(L(i), `malformed block scalar header "${hdr}"`);
-      return { kind: 'block', parentIndent };
+      // An explicit indentation indicator (|2) fixes the content indent relative to the
+      // parent; only without one is the indent inferred from the first content line.
+      const digit = hdr.match(/[1-9]/);
+      return { kind: 'block', parentIndent, contentIndent: digit ? Math.max(parentIndent, 0) + Number(digit[0]) : undefined };
     }
     if (c0 === '*') {
       const m = v.match(/^\*([^\s,[\]{}]+)/);
@@ -302,7 +314,7 @@ function checkPlain(s, lineIdx) {
 function parseKey(content, lineIdx) {
   const c0 = content[0];
   if (c0 === '"' || c0 === "'") {
-    const end = scanQuoted(content, 0, () => {});
+    const end = scanQuoted(content, 0, (n) => { throw new FmError(lineIdx, `invalid escape \\${n} in a double-quoted key`); });
     if (end === -1) return -1;
     const m = content.slice(end).match(/^[ \t]*:(?=[ \t]|$)/);
     if (!m) return -1;
@@ -319,20 +331,26 @@ function scanFlow(s, pos, lineIdx, anchors) {
   const stack = [];
   let i = pos;
   let expectItem = true;
+  let prev = null; // last token: 'open' | 'comma' | 'colon' | 'item'
   while (i < s.length) {
     const c = s[i];
     if (c === ' ' || c === '\t') { i++; continue; }
-    if (c === '[' || c === '{') { stack.push(c); i++; expectItem = true; continue; }
+    if (c === '[' || c === '{') { stack.push(c); i++; expectItem = true; prev = 'open'; continue; }
     if (c === ']' || c === '}') {
       const open = stack.pop();
       if ((c === ']' && open !== '[') || (c === '}' && open !== '{')) throw new FmError(lineIdx, `mismatched "${c}"`);
       i++;
       expectItem = false;
+      prev = 'item';
       if (stack.length === 0) return i;
       continue;
     }
-    if (c === ',') { i++; expectItem = true; continue; }
-    if (c === ':' && (s[i + 1] === ' ' || s[i + 1] === ',' || s[i + 1] === ']' || s[i + 1] === '}' || i + 1 === s.length)) { i++; expectItem = true; continue; }
+    if (c === ',') {
+      // [a,, b] and [, a] have an empty entry; [a, b,] (trailing comma) is valid.
+      if (prev === 'comma' || prev === 'open') throw new FmError(lineIdx, 'empty entry between commas inside brackets');
+      i++; expectItem = true; prev = 'comma'; continue;
+    }
+    if (c === ':' && (s[i + 1] === ' ' || s[i + 1] === ',' || s[i + 1] === ']' || s[i + 1] === '}' || i + 1 === s.length)) { i++; expectItem = true; prev = 'colon'; continue; }
     if (c === '#' && (s[i - 1] === ' ' || s[i - 1] === '\t')) throw new FmError(lineIdx, 'comment inside brackets');
     if (!expectItem) throw new FmError(lineIdx, `expected "," or a closing bracket, found "${s.slice(i, i + 20)}"`);
     if (c === '"' || c === "'") {
@@ -340,12 +358,15 @@ function scanFlow(s, pos, lineIdx, anchors) {
       if (end === -1) return -1;
       i = end;
       expectItem = false;
+      prev = 'item';
+      // {"name":"alpha"}: after a quoted key the ':' needs no following space.
+      if (s[i] === ':') { i++; expectItem = true; prev = 'colon'; }
       continue;
     }
     if (c === '*' || c === '!' || c === '%' || c === '@' || c === '`' || c === '|' || c === '>') {
       if (c === '*') {
         const m = s.slice(i).match(/^\*([^\s,[\]{}]+)/);
-        if (m && anchors.has(m[1])) { i += m[0].length; expectItem = false; continue; }
+        if (m && anchors.has(m[1])) { i += m[0].length; expectItem = false; prev = 'item'; continue; }
       }
       throw new FmError(lineIdx, `item inside brackets starts with "${c}"`);
     }
@@ -361,8 +382,23 @@ function scanFlow(s, pos, lineIdx, anchors) {
     if (s[j] === '[' || s[j] === '{') throw new FmError(lineIdx, `"${s[j]}" inside an unquoted item in brackets`);
     i = j;
     expectItem = false;
+    prev = 'item';
   }
   return -1;
+}
+
+// Cut a comment off one line of a flow collection: a '#' outside quotes that starts the
+// line or follows whitespace. Comments are valid between flow entries on separate lines.
+function stripFlowComment(line) {
+  let q = null;
+  for (let k = 0; k < line.length; k++) {
+    const c = line[k];
+    if (q === "'") { if (c === "'") { if (line[k + 1] === "'") k++; else q = null; } continue; }
+    if (q === '"') { if (c === '\\') k++; else if (c === '"') q = null; continue; }
+    if (c === "'" || c === '"') { q = c; continue; }
+    if (c === '#' && (k === 0 || line[k - 1] === ' ' || line[k - 1] === '\t')) return line.slice(0, k).trimEnd();
+  }
+  return line;
 }
 
 // Public: check a whole note's text. Returns { ok: true, frontmatter: bool } or

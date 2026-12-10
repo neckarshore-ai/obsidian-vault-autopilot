@@ -61,8 +61,10 @@ test('valid frontmatter shapes are accepted', () => {
 test('notes without frontmatter pass, unclosed frontmatter fails', () => {
   assert.equal(checkNote('# Just a body\n').ok, true);
   assert.equal(checkNote('---\ntitle: x\n\n# never closed\n').ok, false);
-  assert.equal(checkNote('﻿---\ntitle: BOM\n---\n').ok, true);
-  assert.equal(checkNote('---\r\ntitle: CRLF\r\n---\r\n').ok, true);
+  // frontmatter: true, so a fence detection that skipped BOM or CRLF notes would fail here.
+  assert.deepEqual(checkNote('﻿---\ntitle: BOM\n---\n'), { ok: true, frontmatter: true });
+  assert.deepEqual(checkNote('---\r\ntitle: CRLF\r\n---\r\n'), { ok: true, frontmatter: true });
+  assert.deepEqual(checkNote('# Just a body\n'), { ok: true, frontmatter: false });
 });
 
 test('the reported line is the 1-based file line of the defect', () => {
@@ -88,4 +90,27 @@ test('quoteValue: every free-text value it produces parses and round-trips its t
 test('quoteValue collapses line breaks and control characters to one space', () => {
   assert.equal(quoteValue('line one\nline two'), "'line one line two'");
   assert.equal(quoteValue('a\r\n\tb'), "'a b'");
+});
+
+// CodeRabbit review on #133, each case confirmed against PyYAML 6.0.3 on 2026-12-10.
+test('escapes: hex digits after \\x, \\u, \\U are checked, in values and in quoted keys', () => {
+  bad('description: "\\xQZ"');
+  bad('description: "\\u12G4"');
+  ok('description: "\\x41"');
+  ok('description: "\\U0001F600"');
+  bad('"bad\\q": value');
+});
+test('flow collections: an empty entry is rejected, a trailing comma and compact quoted keys are not', () => {
+  bad('tags: [a,, b]');
+  ok('tags: [a, b,]');
+  ok('related: {"name":"alpha"}');
+});
+test('a comment inside a multi-line flow collection is valid', () => {
+  ok('related: [A, # keep\n  B]');
+});
+test('a quoted key in a mapping inside a block list is a mapping', () => {
+  ok('items:\n  - "name": alpha');
+});
+test('a block scalar with an explicit indentation indicator keeps that indent', () => {
+  ok('description: |2\n    indented\n  second: text');
 });

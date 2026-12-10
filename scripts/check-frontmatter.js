@@ -30,4 +30,6 @@ for (const f of files) {
   }
 }
 process.stdout.write(`checked ${files.length}, invalid ${bad}, unreadable ${unreadable}\n`);
-process.exit(unreadable ? 2 : bad ? 1 : 0);
+// exitCode, not process.exit(): exit() can drop stderr still queued on a pipe, and the
+// restore step reads every INVALID line.
+process.exitCode = unreadable ? 2 : bad ? 1 : 0;

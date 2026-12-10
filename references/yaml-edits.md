@@ -100,16 +100,26 @@ Reference implementation: `quoteValue()` in `scripts/lib/frontmatter-check.js` (
 After every write batch, the skill checks that each note it wrote still parses, and restores any note that does not.
 
 ```text
+0. Before the first write of the run: run `node --version`. If it fails, stop before
+   writing anything and tell the user: "This skill needs Node.js 18 or newer for its
+   post-write check; install it (https://nodejs.org) and run the skill again." Without
+   Node the check below cannot run and would report nothing, so no write is safe.
 1. Before writing a note, keep a copy of its full original content (in memory for a
    single write; in a temporary folder outside the vault for a batch).
 2. Write the batch.
 3. Run:  node "${CLAUDE_PLUGIN_ROOT}/scripts/check-frontmatter.js" <every note written>
    Exit 0: done. Exit 1: one line per failing note on stderr, "INVALID <path>:<line>: <reason>".
-4. For each INVALID note: restore the copy from step 1 byte for byte, run the check on it
-   once more, and report the note as a Class-A finding "post-write parse check failed,
-   original restored" in the run report. Never leave a note behind that the skill broke.
-5. If the original copy was itself invalid (the check fails on it too), the note was
-   broken before the run: restore it anyway and report it as "invalid before the run".
+4. For each INVALID note: run the check on its copy from step 1.
+   a. The copy is valid: this run broke the note. Restore the copy byte for byte at the
+      note's original path; if the run moved or renamed the note, undo that move too.
+      Report it as a Class-A finding "post-write parse check failed, original restored".
+      Never leave a note behind that the skill broke.
+   b. The copy is invalid too: the note was broken before the run. Keep the written
+      version (restoring would also undo the run's own change, such as a backlink update)
+      and report it as "invalid before the run". This is the rule the PostToolUse hook and
+      the in-code guard apply as well.
+5. The batch is every note the run wrote, including notes it changed only as a side effect
+   (backlink updates after a rename, trash metadata before a move).
 ```
 
 **What enforces this, and where it does not reach:**

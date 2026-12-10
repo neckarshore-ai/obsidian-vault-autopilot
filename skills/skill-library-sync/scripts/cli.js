@@ -16,7 +16,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { assertWritable } = require('../../../scripts/lib/frontmatter-check.js');
+const { assertWritable, FrontmatterWriteError } = require('../../../scripts/lib/frontmatter-check.js');
 const { parseNote, isReplaceableZone, NOTES_HEADING } = require('./library.js');
 const { noteTitle, renderNote, renderIndex, carryFrontmatter } = require('./render.js');
 const { buildInventoryWithFolds } = require('./inventory.js');
@@ -305,7 +305,8 @@ function main(argv) {
         || err instanceof WrongHostError
         || err instanceof LibraryDirectoryMissingError
         || err instanceof IndexMalformedError
-        || err instanceof IndexRowLossError) {
+        || err instanceof IndexRowLossError
+        || err instanceof FrontmatterWriteError) {
         process.stderr.write(`${err.message}\n`);
         return 2;
       }
@@ -676,6 +677,17 @@ const H1_RE = /^# .+$/m;
 // 0. An EXISTING file with no H1 at all is not a state, it's malformed --
 // this throws rather than silently replacing its frontmatter with the
 // two-key default (C1: fail closed, loudly, instead of destroying user data).
+// Offset just past the closing --- line of a leading frontmatter block, or 0 when the
+// text has none (or it never closes, which the H1 search then reports as malformed).
+function frontmatterEnd(text) {
+  const m = /^\uFEFF?---\r?\n/.exec(text);
+  if (!m) return 0;
+  const close = /^---[ \t]*(\r?\n|$)/m;
+  const tail = text.slice(m[0].length);
+  const c = close.exec(tail);
+  return c ? m[0].length + c.index + c[0].length : 0;
+}
+
 function readIndexParts(indexPath) {
   let text;
   try {
@@ -684,12 +696,16 @@ function readIndexParts(indexPath) {
     if (err.code === 'ENOENT') return { header: DEFAULT_INDEX_HEADER, intro: '\n\n', existingRowCount: 0 };
     throw err;
   }
-  const h1 = H1_RE.exec(text);
+  // Headings are searched only after the frontmatter: a YAML comment inside it ("# ...",
+  // "## ...") is not a heading, and taking it for one would cut the closing fence off.
+  const bodyStart = frontmatterEnd(text);
+  const h1 = H1_RE.exec(text.slice(bodyStart));
   if (!h1) {
     throw new IndexMalformedError(indexPath);
   }
-  const header = text.slice(0, h1.index + h1[0].length);
-  const rest = text.slice(h1.index + h1[0].length);
+  const h1End = bodyStart + h1.index + h1[0].length;
+  const header = text.slice(0, h1End);
+  const rest = text.slice(h1End);
   const h2 = /^## /m.exec(rest);
   const intro = h2 ? rest.slice(0, h2.index) : rest;
   const existingRowCount = (text.match(/^\| \d+ \|/gm) || []).length;
@@ -1055,6 +1071,9 @@ function applyPlan(vault, options = {}) {
   for (const r of renames) assertWritable(r.to, current(r.from), r.body);
   for (const w of writes) assertWritable(w.file, current(w.file), w.body);
   for (const m of moves) assertWritable(m.to, current(m.from), m.body);
+  // The index keeps its frontmatter and intro verbatim; its rows never touch frontmatter.
+  const indexFile = path.join(libraryDir, INDEX_FILE_NAME);
+  assertWritable(indexFile, current(indexFile), `${indexParts.header}${indexParts.intro}`);
 
   for (const r of renames) {
     fs.mkdirSync(path.dirname(r.to), { recursive: true });

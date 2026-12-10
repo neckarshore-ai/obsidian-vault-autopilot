@@ -88,8 +88,26 @@ test('hook: an Edit in the body of an already-invalid note does not nag', () => 
   const v = vault();
   const f = path.join(v, 'note.md');
   fs.writeFileSync(f, BAD.replace('Body', 'Body edited'));
-  const r = runHook({ tool_name: 'Edit', tool_input: { file_path: f, old_string: 'Body', new_string: 'Body edited' } }, { OBSIDIAN_VAULT_PATH: v });
+  // Claude Code passes the content before the edit as tool_response.originalFile.
+  const r = runHook({ tool_name: 'Edit', tool_input: { file_path: f, old_string: 'Body', new_string: 'Body edited' }, tool_response: { originalFile: BAD } }, { OBSIDIAN_VAULT_PATH: v });
   assert.equal(r.status, 0);
+});
+
+test('hook: an Edit that deletes text inside the frontmatter is checked (new_string empty)', () => {
+  const v = vault();
+  const f = path.join(v, 'note.md');
+  fs.writeFileSync(f, "---\ntitle: 'Dossier: Example \n---\n\nBody\n");
+  const r = runHook({ tool_name: 'Edit', tool_input: { file_path: f, old_string: "GmbH'", new_string: '' }, tool_response: { originalFile: GOOD } }, { OBSIDIAN_VAULT_PATH: v });
+  assert.equal(r.status, 2);
+});
+
+test('hook: a folder whose name starts with two dots is inside the vault, not a parent', () => {
+  const v = vault();
+  fs.mkdirSync(path.join(v, '..draft'));
+  const f = path.join(v, '..draft', 'note.md');
+  fs.writeFileSync(f, BAD);
+  const r = runHook({ tool_name: 'Write', tool_input: { file_path: f } }, { OBSIDIAN_VAULT_PATH: v });
+  assert.equal(r.status, 2);
 });
 
 test('hook: an Edit that lands in the frontmatter is checked', () => {
