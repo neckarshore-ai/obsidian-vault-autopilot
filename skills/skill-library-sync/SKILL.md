@@ -85,7 +85,10 @@ change. Writes nothing. Without a configured `library_path` it refuses with exit
 its reason. `skill-still-at-recorded-location` means the skill is on disk and
 the note is right - configure a `source_root` so the inventory can see it.
 `no-recorded-location` means the note itself has no `ort` to check - repair the
-note.
+note. `ort-is-not-a-skill-directory` means the recorded path still exists but
+holds no `SKILL.md` - typically an `ort` naming a plugin's `skills/` folder
+rather than one skill inside it (#99); point the note's `ort` at the skill's
+own directory. Only a recorded path that is gone entirely counts as retired.
 
 A note you filed under another origin (for example a hand-made
 `Skill – x (projekt-lokal)` note for a skill that now comes in through a
