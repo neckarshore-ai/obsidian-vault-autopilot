@@ -9,7 +9,7 @@
 # new inode, so the birthtime jumps to "now"; an in-place write keeps it. restore
 # sets the birthtime back to the captured value and leaves the modification time at
 # the write time (the note WAS modified). If YAML created names an earlier day than
-# the captured birthtime, created (00:00 local) wins: the birthtime was already wrong,
+# the captured birthtime, created (00:00 local; the day is the user's day) wins: the birthtime was already wrong,
 # for example after a clone. A created on the same day keeps the real time of day.
 # Linux: birthtime cannot be set; restore is a no-op with a notice.
 set -euo pipefail
@@ -33,12 +33,15 @@ case "$cmd" in
         want=$(date -j -f '%Y-%m-%d %H:%M:%S' "$created 00:00:00" +%s)
       fi
     fi
-    now_b=$(stat -f %B "$file"); now_m=$(stat -f %m "$file")
-    if [ "$now_b" = "$want" ]; then echo "kept"; exit 0; fi
-    # touch -t lowers the birthtime when the new time is older, but also sets mtime;
-    # the second touch puts the write time back.
-    touch -t "$(date -r "$want" +%Y%m%d%H%M.%S)" "$file"
-    touch -m -t "$(date -r "$now_m" +%Y%m%d%H%M.%S)" "$file"
+    if [ "$(stat -f %B "$file")" = "$want" ]; then echo "kept"; exit 0; fi
+    # touch -t lowers the birthtime when the new time is older, but also sets mtime.
+    # A reference file carries the write time back to the nanosecond (touch -t has whole
+    # seconds only). The birthtime goes through UTC: a local time inside the repeated
+    # daylight-saving hour names two instants, and mktime picks one.
+    ref=$(mktemp); trap 'rm -f "$ref"' EXIT
+    touch -r "$file" "$ref"
+    TZ=UTC touch -t "$(date -u -r "$want" +%Y%m%d%H%M.%S)" "$file"
+    touch -m -r "$ref" "$file"
     [ "$(stat -f %B "$file")" = "$want" ] || die "birthtime not restored on $file (wanted $want, have $(stat -f %B "$file"))"
     echo "restored" ;;
   *) die "unknown command: $cmd" ;;

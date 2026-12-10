@@ -51,5 +51,24 @@ echo "[6] bad input fails closed"
 "$FT" restore "$T/d.md" notanumber >/dev/null 2>&1 && fail "accepted a non-numeric epoch" || ok "non-numeric epoch refused"
 "$FT" restore "$T/missing.md" 1704875400 >/dev/null 2>&1 && fail "accepted a missing file" || ok "missing file refused"
 
+echo "[7] mtime keeps its fractional seconds"
+mk "$T/n.md" 202401100930.00; b0=$("$FT" capture "$T/n.md")
+sed -i '' 's/a/b/' "$T/n.md"
+python3 -c "import os,sys;os.utime(sys.argv[1],ns=(1733850000123456789,1733850000123456789))" "$T/n.md"
+mf=$(stat -f %Fm "$T/n.md")
+"$FT" restore "$T/n.md" "$b0" >/dev/null
+[ "$(stat -f %Fm "$T/n.md")" = "$mf" ] && ok "mtime $mf kept to the nanosecond" || fail "mtime $(stat -f %Fm "$T/n.md") != $mf"
+
+echo "[8] times inside the repeated daylight-saving hour survive (Europe/Berlin, 2024-10-27)"
+# 02:30 occurs twice that night; 1729992600 is the second one (CET, 01:30 UTC).
+# birthtime target in the repeated hour, mtime later
+mk "$T/w.md" 202401100930.00; sed -i '' 's/a/b/' "$T/w.md"
+TZ=Europe/Berlin "$FT" restore "$T/w.md" 1729992600 >/dev/null
+[ "$(birth "$T/w.md")" = 1729992600 ] && ok "birthtime in the repeated hour restored exactly" || fail "birthtime $(birth "$T/w.md") != 1729992600"
+mk "$T/v.md" 202401100930.00; b0=$("$FT" capture "$T/v.md"); sed -i '' 's/a/b/' "$T/v.md"
+python3 -c "import os,sys;os.utime(sys.argv[1],(1729992600,1729992600))" "$T/v.md"
+TZ=Europe/Berlin "$FT" restore "$T/v.md" "$b0" >/dev/null
+[ "$(mtime "$T/v.md")" = 1729992600 ] && ok "mtime in the repeated hour kept exactly" || fail "mtime $(mtime "$T/v.md") != 1729992600"
+
 echo "PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

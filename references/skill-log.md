@@ -88,7 +88,7 @@ As of v0.1.0, note-rename and inbox-sort auto-enrich the YAML `created` field wh
 
 ### Cross-Platform Notes
 
-- **macOS (APFS):** `file-times.sh` lowers the birthtime with `touch -t` and then puts the mtime back with `touch -m -t`. `stat -f %B` reads birthtime as epoch.
+- **macOS (APFS):** `file-times.sh` lowers the birthtime with `touch -t` in UTC (a local time in the repeated daylight-saving hour is ambiguous) and then puts the mtime back from a reference file with `touch -m -r`, to the nanosecond. `stat -f %B` reads birthtime as epoch.
 - **Linux (ext4):** Birthtime support varies by kernel version and filesystem. `stat -c %W` returns birthtime if available (0 if not). Birthtime cannot be set on ext4; `file-times.sh restore` is a no-op there and says so. On Linux, YAML `created` is the only reliable source.
 
 ## Detection
