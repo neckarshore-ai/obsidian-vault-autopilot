@@ -69,6 +69,8 @@ write only after the user confirms.
     node "${CLAUDE_PLUGIN_ROOT}/skills/skill-library-sync/scripts/cli.js" scan "$OBSIDIAN_VAULT_PATH"
 
 Prints how many skills exist and how many notes describe them. Writes nothing.
+Without a configured `library_path` it reads no notes at all and says so: the
+vault root is never searched in place of the library (#93).
 
 ## Step 2 - Diff
 
@@ -76,7 +78,8 @@ Prints how many skills exist and how many notes describe them. Writes nothing.
 
 Prints the four buckets - created, relocated, retired, renamed - plus
 `unverified` and conflicts, each with a count, and names every note that would
-change. Writes nothing.
+change. Writes nothing. Without a configured `library_path` it refuses with exit
+2 and builds no plan.
 
 `unverified` is the fence-4 bucket: notes the run declined to retire, each with
 its reason. `skill-still-at-recorded-location` means the skill is on disk and
@@ -127,9 +130,9 @@ Preview mode prints:
 - `unchanged` - notes that already match the inventory.
 - `conflicts` - notes the run would refuse to touch, each named on its own
   line (see diff's conflict channel).
-- `warning` - printed only when `library_path` is unconfigured or the
-  configured directory does not exist; `--write` would refuse outright in
-  either case.
+- `warning` - printed only when the configured library directory does not
+  exist; `--write` would refuse outright. An unconfigured `library_path` is not
+  a warning: preview and `--write` both refuse with exit 2.
 
 Only run `--write` after the user has seen Step 2's per-bucket breakdown and
 confirmed.

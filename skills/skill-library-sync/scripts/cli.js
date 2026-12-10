@@ -173,9 +173,15 @@ function collect(vault, config = loadConfig(vault)) {
   // A manifest problem switches the #123 fold off for one root; said on
   // stderr like every other inventory warning, never swallowed.
   for (const w of warnings) console.error(`warnung: ${w}`);
+  // #93: without a library_path there is no library. path.join(vault, '') would be
+  // the vault root, and readLibrary would walk the whole vault for "Skill – *.md".
+  // So no walk at all: notes stays empty and libraryDir null; diff and apply refuse.
+  if (!config.libraryPath) {
+    return { config, inventory, folded, libraryDir: null, libraryConfigured: false, notes: [] };
+  }
   const libraryDir = path.join(vault, config.libraryPath);
   return {
-    config, inventory, folded, libraryDir,
+    config, inventory, folded, libraryDir, libraryConfigured: true,
     notes: readLibrary(libraryDir, { retiredSubfolder: config.retiredSubfolder }),
   };
 }
@@ -313,11 +319,19 @@ function main(argv) {
       throw err;
     }
   }
-  const { config, inventory, folded, notes } = collect(vault);
+  const { config, inventory, folded, notes, libraryConfigured } = collect(vault);
   if (command === 'scan') {
     writeHostLine(config);
+    if (!libraryConfigured) {
+      process.stdout.write(`${inventory.length} skills; no library_path configured, so no notes were read\n`);
+      return 0;
+    }
     process.stdout.write(`${inventory.length} skills, ${notes.length} notes\n`);
     return 0;
+  }
+  if (command === 'diff' && !libraryConfigured) {
+    process.stderr.write(`${new LibraryPathNotConfiguredError().message}\n`);
+    return 2;
   }
   if (command === 'diff') {
     // The same verification the apply path runs. `diff` is the surface a user
@@ -382,10 +396,11 @@ class WrongHostError extends Error {
 
 class LibraryPathNotConfiguredError extends Error {
   constructor() {
-    super('Refusing to write: no library_path is configured '
+    super('Refusing: no library_path is configured '
       + '(skill_library.library_path in _vault-autopilot-config.md is empty '
-      + 'or missing). Without it the scan target defaults to the vault root. '
-      + 'Configure library_path before running apply --write.');
+      + 'or missing), so there is no library to compare against. The vault root '
+      + 'is never used in its place. Set library_path to the folder that holds '
+      + 'your skill notes, then run diff or apply again.');
     this.name = 'LibraryPathNotConfiguredError';
   }
 }
@@ -836,6 +851,9 @@ function applyPlan(vault, options = {}) {
   // reference, a broken installed_plugins.json must not turn the refusal
   // into an inventory error (CodeRabbit on #127). `options.host` is for tests.
   const config = loadConfig(vault);
+  // #93: no library_path, no plan -- in preview as in write mode, so no output is
+  // ever built over the whole vault. Before collect(): nothing is read for it.
+  if (!config.libraryPath) throw new LibraryPathNotConfiguredError();
   const host = options.host || currentHost();
   const hostAllowed = !config.referenceHost || sameHost(config.referenceHost, host);
   if (write && !hostAllowed) throw new WrongHostError(config.referenceHost, host);
@@ -845,25 +863,14 @@ function applyPlan(vault, options = {}) {
   // A caller-supplied inventory (the tests) did not come through the fold.
   const folded = options.inventory ? [] : (collected.folded || []);
 
-  // CRITICAL 3: a missing/empty library_path degrades harmlessly for
-  // read-only scan/diff (path.join(vault, '') is just the vault root, and
-  // nothing is written), but it is not harmless here. Write mode refuses
-  // outright, naming which of the two causes applies. Preview mode still
-  // runs -- diff/scan already behaved this way -- but says so plainly via
-  // `libraryPathWarning` rather than silently scanning the vault root.
+  // CRITICAL 3: an unset library_path refused above (#93). A configured but
+  // missing directory still previews (it reads as an empty library) and says so
+  // via `libraryPathWarning`; write mode refuses it.
   let libraryPathWarning = null;
-  if (!config.libraryPath) {
-    libraryPathWarning = 'no library_path is configured -- the scan target defaults to the vault root.';
-  } else {
-    let isDir = false;
-    try { isDir = fs.statSync(libraryDir).isDirectory(); } catch (err) { if (err.code !== 'ENOENT') throw err; }
-    if (!isDir) libraryPathWarning = `the configured library directory does not exist at ${libraryDir}.`;
-  }
-  if (write && libraryPathWarning) {
-    throw config.libraryPath
-      ? new LibraryDirectoryMissingError(libraryDir)
-      : new LibraryPathNotConfiguredError();
-  }
+  let isDir = false;
+  try { isDir = fs.statSync(libraryDir).isDirectory(); } catch (err) { if (err.code !== 'ENOENT') throw err; }
+  if (!isDir) libraryPathWarning = `the configured library directory does not exist at ${libraryDir}.`;
+  if (write && libraryPathWarning) throw new LibraryDirectoryMissingError(libraryDir);
 
   if (inventory.length === 0) throw new EmptyInventoryError();
 

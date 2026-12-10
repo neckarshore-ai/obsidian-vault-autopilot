@@ -18,6 +18,7 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 ### Changed
 
+- **`skill-library-sync` never searches the whole vault when `library_path` is unset** (#93). Without a configured library folder, `diff` and the `apply` preview built their plan over the vault root and picked up every `Skill – *.md` anywhere in the vault, including notes kept elsewhere on purpose (only `apply --write` refused). Now `scan` reads no notes and says so, and `diff` and `apply` (preview and `--write`) refuse with exit 2 and name the setting to fill in. If you never set `skill_library.library_path`, set it to the folder that holds your skill notes.
 - **`tag-manage`: one canonical for AI agents** (#106). The shipped dictionary mapped `ai-agents` to `AI-Agents` but `aiagent` to `AIAgent`, so one vault could end up with two canonicals for one concept. Every spelling now resolves to `AI-Agents`. If you adopted `AIAgent` after v0.5.0, the next audit recommends renaming it to `AI-Agents`; to keep `AIAgent`, add `"aiagent": "AIAgent"` under `compounds` in your config.
 
 ### Fixed
