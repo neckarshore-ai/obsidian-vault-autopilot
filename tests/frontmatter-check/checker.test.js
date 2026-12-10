@@ -114,3 +114,20 @@ test('a quoted key in a mapping inside a block list is a mapping', () => {
 test('a block scalar with an explicit indentation indicator keeps that indent', () => {
   ok('description: |2\n    indented\n  second: text');
 });
+
+// Duplicate keys. PyYAML accepts them silently (last one wins), so the calibration against
+// PyYAML did not cover them; references/yaml-sanity.md classes them as defects, and a
+// recipe (c) that misses a quoted key ("description":) appends a second one.
+test('a key that appears twice in one mapping is rejected, quoted or plain', () => {
+  bad('description: a\n"description": b');
+  bad("'title': a\ntitle: b");
+  bad('tags:\n  - a\ntags:\n  - b');
+  bad('description: same\ndescription: same');
+  const r = checkNote(note('title: a\nstatus: x\n"title": b'));
+  assert.match(r.reason, /duplicate key "title"/);
+});
+test('the same key in two different mappings is fine', () => {
+  ok('a:\n  x: 1\nb:\n  x: 2');
+  ok('items:\n  - name: a\n  - name: b');
+  ok('"description": only once');
+});

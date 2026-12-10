@@ -212,6 +212,7 @@ function checkFrontmatterLines(fm, base) {
       throw new FmError(L(i), 'key at an unexpected indent');
     }
     pendingParent = null;
+    registerKey(stack[stack.length - 1], content, keyEnd, i);
     let rest = content.slice(keyEnd + 1);
     const lead = rest.match(/^[ \t]*/)[0].length;
     rest = rest.slice(lead);
@@ -225,6 +226,19 @@ function checkFrontmatterLines(fm, base) {
   }
 
   // Inner helpers close over state.
+  // A key may appear once per mapping. "k":, 'k': and k: are the same key. PyYAML accepts
+  // a duplicate silently (the last one wins), references/yaml-sanity.md treats it as a
+  // defect, and Obsidian's handling of it is unmeasured: so the checker rejects it.
+  function registerKey(map, content, keyEnd, i) {
+    if (!map || map.type !== 'map') return;
+    if (!map.keys) map.keys = new Map();
+    const name = keyName(content, keyEnd);
+    if (map.keys.has(name)) {
+      throw new FmError(L(i), `duplicate key "${name}" (first on line ${map.keys.get(name) + 1})`);
+    }
+    map.keys.set(name, L(i));
+  }
+
   function handleNode(text, col, parentIndent, i, inSeq) {
     // A list item's content may be a nested mapping "k: v".
     // A quoted scalar followed by ':' is a key ("name": alpha); parseKey returns -1 for a
@@ -232,6 +246,7 @@ function checkFrontmatterLines(fm, base) {
     if (inSeq && parseKey(text, L(i)) !== -1 && !/^[[{]/.test(text)) {
       const k = parseKey(text, L(i));
       stack.push({ type: 'map', indent: col });
+      registerKey(stack[stack.length - 1], text, k, i);
       let rest = text.slice(k + 1);
       const lead = rest.match(/^[ \t]*/)[0].length;
       rest = rest.slice(lead);
@@ -303,6 +318,19 @@ function checkFrontmatterLines(fm, base) {
 function firstContentLine(fm) {
   for (let k = 0; k < fm.length; k++) if (!/^\s*$/.test(fm[k]) && !/^\s*#/.test(fm[k])) return k;
   return -1;
+}
+
+// The key text of a mapping line, unquoted: 'it''s' -> it's, "k" -> k. Escapes inside a
+// double-quoted key are left as written; a key that differs only by an escape is not
+// matched as the same key (a gap, and a rare shape for a frontmatter key).
+function keyName(content, keyEnd) {
+  const q = content[0];
+  if (q === '"' || q === "'") {
+    const end = scanQuoted(content, 0, () => {});
+    const inner = content.slice(1, end - 1);
+    return q === "'" ? inner.replace(/''/g, "'") : inner;
+  }
+  return stripComment(content).slice(0, keyEnd).trimEnd();
 }
 
 function checkPlain(s, lineIdx) {

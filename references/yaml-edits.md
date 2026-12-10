@@ -131,21 +131,31 @@ After every write batch, the skill checks that each note it wrote still parses, 
 | Python, `sed` or a heredoc run through Bash by a skill | Step 3 above, called from the SKILL.md | **No** — an instruction, not a mechanism |
 | Cowork | Whether plugin hooks load there is unconfirmed; the SKILL.md call is the fallback | **No** |
 
-The checker detects the defect classes that make frontmatter unparseable; it is **not** a full YAML validator. It was calibrated against PyYAML on a real vault of 2,356 notes with frontmatter (2026-12-10): all 38 notes PyYAML rejects were flagged, and none of the others. In a differential run over about 100,000 generated frontmatters, the remaining disagreements were exotic shapes that skills do not write (explicit `? ` keys, which the checker rejects; some multi-line bracket lists; a `{{placeholder}}` template value, which PyYAML rejects and the checker accepts).
+The checker detects the defect classes that make frontmatter unparseable; it is **not** a full YAML validator. It was calibrated against PyYAML on a real vault of 2,356 notes with frontmatter (2026-12-10): all 38 notes PyYAML rejects were flagged, and none of the others. It also rejects a **key that appears twice in one mapping** (`"k":`, `'k':` and `k:` count as the same key), which PyYAML accepts silently with the last value winning; `references/yaml-sanity.md` treats it as a defect, and how Obsidian handles it is unmeasured. On the same vault this added exactly one note (a `tags:` key twice), 39 in all. In a differential run over about 100,000 generated frontmatters, the remaining disagreements were exotic shapes that skills do not write (explicit `? ` keys, which the checker rejects; some multi-line bracket lists; a `{{placeholder}}` template value, which PyYAML rejects and the checker accepts).
 
 ## Recipe (b) — Replace a single field value
 
 ```text
 1. Read frontmatter lines (recipe a).
-2. Find the first frontmatter line whose .lstrip() starts with "<field>:" and the character after the colon is whitespace or end-of-line.
-3. Preserve the original indent of that line.
-4. Replace the entire line with: f"{indent}{field}: {written_value}", where written_value
+2. Find the first frontmatter line whose .lstrip() starts with one of the three key forms
+   below, followed by ":" and then whitespace or end-of-line:
+     <field>        plain          description:
+     "<field>"      double-quoted  "description":
+     '<field>'      single-quoted  'description':
+   All three are the same YAML key (references/yaml-sanity.md Pattern 1b, shape α).
+   An inside-colon key ("<field>:":, shape β) is NOT a match: it is broken YAML and
+   belongs to recipe (f) through the sanity-check routing.
+3. Preserve the original indent of that line, and the key exactly as written (keep its
+   quotes; do not normalize "description": to description:).
+4. Replace the entire line with: f"{indent}{key_as_written}: {written_value}", where written_value
    is quote(new_value) for a free-text field (see "Quoting written values") and the
    plain value for a typed field.
 5. Write the frontmatter + body back, then run the post-write parse check.
 ```
 
 Never match `<field>:` against the joined frontmatter string — it may also appear inside another field's value.
+
+> **Warning:** Matching only the plain form is a write bug, not a read gap. Recipe (c) asks recipe (b) whether the field exists; a note with `"description": X` then gets a second `description:` appended, and the note has the same key twice. The post-write parse check rejects a duplicate key (see below), so the write is restored, but the field is still not written. 43 notes in a real vault of 2,481 carried a quoted key (42 of them `"description":`), measured 2026-12-10.
 
 ## Recipe (c) — Add a new field
 
