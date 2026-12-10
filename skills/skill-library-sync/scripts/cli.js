@@ -527,6 +527,7 @@ function verifyRetirements(retired) {
       continue;
     }
     let present;
+    let pathExists;
     try {
       // statSync, not existsSync: existsSync swallows EVERY error and returns
       // false, so a path the filesystem cannot even evaluate would be
@@ -536,6 +537,11 @@ function verifyRetirements(retired) {
       // real error (an invalid path, a permissions failure) reach the catch.
       present = fs.statSync(path.join(expandHome(recorded), 'SKILL.md'),
         { throwIfNoEntry: false }) !== undefined;
+      // #99: a SKILL.md miss has two meanings -- "the skill is gone" and "this
+      // path is not a skill directory" (e.g. an `ort` naming the plugin's skills
+      // container, one level too high). Only a path that is gone entirely proves
+      // the first. If the recorded path still exists, fail closed.
+      pathExists = present || fs.statSync(expandHome(recorded), { throwIfNoEntry: false }) !== undefined;
     } catch {
       // A path the filesystem refuses to evaluate at all is not proof the skill
       // is gone -- it is proof the question could not be asked. Treating the
@@ -547,6 +553,8 @@ function verifyRetirements(retired) {
     }
     if (present) {
       unverified.push({ note, title: note.title, reason: 'skill-still-at-recorded-location' });
+    } else if (pathExists) {
+      unverified.push({ note, title: note.title, reason: 'ort-is-not-a-skill-directory' });
     } else {
       verified.push(note);
     }
