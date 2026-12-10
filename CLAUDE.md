@@ -6,7 +6,7 @@
 
 **Organization:** Neckarshore AI
 **License:** MIT
-**Status:** Public (v0.5.0)
+**Status:** Public (v0.6.0)
 
 ## Plugin Structure
 
