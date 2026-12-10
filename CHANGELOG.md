@@ -12,7 +12,7 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 ### Fixed
 
-- **A skill's write keeps the note's real creation time and an honest modification time** (#142). The birthtime restore used `touch -t` with YAML `created`, which set the creation **and** modification time to `created` 00:00: the real time of day was lost and the modification time moved into the past. `scripts/file-times.sh` captures the birthtime before the write and restores exactly that afterwards, leaving the modification time at the write time; `created` is used only when it names an earlier day. The restore goes through UTC and a reference file, so a time inside the repeated daylight-saving hour and the fractional seconds of the modification time survive.
+- **A skill's write keeps the note's real creation time and an honest modification time** (#142). The birthtime restore used `touch -t` with YAML `created`, which set the creation **and** modification time to `created` 00:00: the real time of day was lost and the modification time moved into the past. `scripts/file-times.sh` captures the birthtime before the write and restores exactly that afterwards, leaving the modification time at the write time; `created` is used only when it names an earlier day. The restore goes through UTC and a reference file, so a time inside the repeated daylight-saving hour and the fractional seconds of the modification time survive. macOS only: on Linux the birthtime cannot be set, and `restore` is a no-op that says so.
 
 ## [0.6.0] — 2026-12-10
 
