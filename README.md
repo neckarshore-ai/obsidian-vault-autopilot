@@ -162,6 +162,7 @@ And install the plugin:
 ### Prerequisites
 
 - [Claude Code](https://claude.ai/code) with plugin support
+- [Node.js](https://nodejs.org) 18 or newer — the skills that write notes check every written note with it, and stop before writing if it is missing
 - An Obsidian vault (any structure, any size)
 - Set your vault path:
   ```bash

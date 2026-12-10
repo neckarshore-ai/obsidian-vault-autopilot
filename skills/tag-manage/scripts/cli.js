@@ -11,6 +11,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { assertWritable } = require('../../../scripts/lib/frontmatter-check.js');
 const { applyOps, auditFindings, buildInventory, frontmatterTags } = require('./tags.js');
 const { analyze } = require('./analysis.js');
 const { classifyTag } = require('./convention.js');
@@ -144,6 +145,9 @@ function applyToVault(dir, ops, opts = {}) {
 
   let wrote = false;
   if (write) {
+    // Post-write parse check, enforced in code: validate every planned note before the
+    // first write, so a batch that would break a frontmatter writes nothing.
+    for (const p of planned) if (p.changed) assertWritable(p.path, p.before, p.after);
     for (const p of planned) if (p.changed) fs.writeFileSync(p.path, p.after, 'utf8');
     wrote = true;
   }

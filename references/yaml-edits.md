@@ -61,14 +61,88 @@ If the file has fewer than two `---` lines, treat the file as having no frontmat
 
 > **Note:** "Return None" is a read-result, not a health verdict. A file whose line 0 (after BOM-strip) is `---` with no closing `---` is classified `UNCLOSED_FRONTMATTER` (Class-A) by `references/yaml-sanity.md` Pattern 3 — the sanity-check runs its structural checks before treating the file as frontmatter-free.
 
+## Quoting written values
+
+> **Important:** Every free-text value a skill writes is single-quoted, with each apostrophe inside it doubled. This applies to recipes (b) and (c) and to any other write of a value.
+
+Why: an unquoted value is parsed as YAML, not stored as text. On 2026-05-01 property-enrich and property-describe wrote unquoted titles and descriptions. A title such as `Dossier: Example GmbH` or `**Bold heading**`, and a description with an apostrophe inside single quotes, each made the whole frontmatter of the note unparseable, and Obsidian then showed no properties for it. The quoting rule below makes every written free-text value valid YAML by construction.
+
+**Free-text fields (always quoted):** `title`, `description`, and any other string value the skill composes from note content or generates itself.
+
+**Typed fields (never quoted):** dates and date-times (`created`, `modified`), numbers (for example `counts.*` in findings files), booleans, and lists (`tags` items, `aliases` items keep their list form). Controlled-vocabulary values that the skill picks from a fixed list (`type`, `status`) may stay unquoted.
+
+```text
+quote(value):
+  1. Collapse every line break and control character (U+0000..U+001F, U+007F) to one
+     space; collapse runs of spaces; trim. A quoted line break is folded by YAML and
+     does not round-trip, so a written value is always one line.
+  2. Double every apostrophe:  '  ->  ''
+  3. Wrap in single quotes:    '<result>'
+```
+
+Quote the **raw** value. A value that already starts and ends with `'` is text like any other and is quoted again (`'x'` becomes `'''x'''`); never try to detect "already quoted" input.
+
+| Raw value | Written as |
+|-----------|------------|
+| `Dossier: Example GmbH` | `title: 'Dossier: Example GmbH'` |
+| `**Bold heading**` | `title: '**Bold heading**'` |
+| `A team's weekly review` | `description: 'A team''s weekly review'` |
+| `[Checklist](https://example.com)` | `title: '[Checklist](https://example.com)'` |
+
+**Reading a value back:** compare and measure the *unquoted* value. A value in single quotes is read without the outer quotes and with `''` turned back into `'`; a value in double quotes is read without the outer quotes. So `'TBD'` and `TBD` are the same placeholder, and the "shorter than 10 characters" test counts the text, not the quotes.
+
+**Fixed tokens stay unquoted:** a placeholder the skill writes from a fixed list, such as `description: TBD`, is a controlled value and is written as is.
+
+Reference implementation: `quoteValue()` in `scripts/lib/frontmatter-check.js` (Node, no dependencies). A Python write may use the same three steps; `"'" + v.replace("'", "''") + "'"` after step 1 is the whole rule.
+
+## Post-write parse check
+
+After every write batch, the skill checks that each note it wrote still parses, and restores any note that does not.
+
+```text
+0. Before the first write of the run: run `node --version`. If it fails, stop before
+   writing anything and tell the user: "This skill needs Node.js 18 or newer for its
+   post-write check; install it (https://nodejs.org) and run the skill again." Without
+   Node the check below cannot run and would report nothing, so no write is safe.
+1. Before writing a note, keep a copy of its full original content (in memory for a
+   single write; in a temporary folder outside the vault for a batch).
+2. Write the batch.
+3. Run:  node "${CLAUDE_PLUGIN_ROOT}/scripts/check-frontmatter.js" <every note written>
+   Exit 0: done. Exit 1: one line per failing note on stderr, "INVALID <path>:<line>: <reason>".
+4. For each INVALID note: run the check on its copy from step 1.
+   a. The copy is valid: this run broke the note. Restore the copy byte for byte at the
+      note's original path; if the run moved or renamed the note, undo that move too.
+      Report it as a Class-A finding "post-write parse check failed, original restored".
+      Never leave a note behind that the skill broke.
+   b. The copy is invalid too: the note was broken before the run. Keep the written
+      version (restoring would also undo the run's own change, such as a backlink update)
+      and report it as "invalid before the run". This is the rule the PostToolUse hook and
+      the in-code guard apply as well.
+5. The batch is every note the run wrote, including notes it changed only as a side effect
+   (backlink updates after a rename, trash metadata before a move).
+```
+
+**What enforces this, and where it does not reach:**
+
+| Write path | Mechanism | Enforced? |
+|------------|-----------|-----------|
+| Claude's `Write` / `Edit` tool on a note in the vault | Plugin hook `hooks/hooks.json` (PostToolUse) runs the same check and reports the note to Claude (exit 2). It does not undo; the skill restores. Silent when the note was already invalid before the write. | Yes, in every session where OVA is enabled |
+| OVA's own Node scripts (tag-manage, ai-paste-cleanup, skill-library-sync) | The write function checks the new content before writing and refuses an invalid result | Yes, in code |
+| Python, `sed` or a heredoc run through Bash by a skill | Step 3 above, called from the SKILL.md | **No** — an instruction, not a mechanism |
+| Cowork | Whether plugin hooks load there is unconfirmed; the SKILL.md call is the fallback | **No** |
+
+The checker detects the defect classes that make frontmatter unparseable; it is **not** a full YAML validator. It was calibrated against PyYAML on a real vault of 2,356 notes with frontmatter (2026-12-10): all 38 notes PyYAML rejects were flagged, and none of the others. In a differential run over about 100,000 generated frontmatters, the remaining disagreements were exotic shapes that skills do not write (explicit `? ` keys, which the checker rejects; some multi-line bracket lists; a `{{placeholder}}` template value, which PyYAML rejects and the checker accepts).
+
 ## Recipe (b) — Replace a single field value
 
 ```text
 1. Read frontmatter lines (recipe a).
 2. Find the first frontmatter line whose .lstrip() starts with "<field>:" and the character after the colon is whitespace or end-of-line.
 3. Preserve the original indent of that line.
-4. Replace the entire line with: f"{indent}{field}: {new_value}".
-5. Write the frontmatter + body back.
+4. Replace the entire line with: f"{indent}{field}: {written_value}", where written_value
+   is quote(new_value) for a free-text field (see "Quoting written values") and the
+   plain value for a typed field.
+5. Write the frontmatter + body back, then run the post-write parse check.
 ```
 
 Never match `<field>:` against the joined frontmatter string — it may also appear inside another field's value.
@@ -76,6 +150,7 @@ Never match `<field>:` against the joined frontmatter string — it may also app
 ## Recipe (c) — Add a new field
 
 ```text
+0. The written value is quote(value) for a free-text field and the plain value for a typed field (see "Quoting written values"). `{value}` below means that written value.
 1. Read frontmatter lines (recipe a). If none, create one: ['---', f'{field}: {value}', '---', ''] then prepend body.
 2. If the field already exists (recipe b's match): use recipe (b) to replace, do not add a duplicate.
 3. Otherwise: insert the new line as the LAST line of the frontmatter slice (immediately before the closing ---).

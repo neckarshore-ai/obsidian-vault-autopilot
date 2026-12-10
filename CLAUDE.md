@@ -16,7 +16,12 @@
 skills/
   skill-name/
     SKILL.md               <- Main skill file
+hooks/
+  hooks.json               <- PostToolUse frontmatter parse check (Write|Edit), scoped to the vault
 references/                <- Shared reference docs
+scripts/
+  check-frontmatter.js     <- Post-write parse check CLI (Node built-ins only)
+  lib/frontmatter-check.js <- Checker, quoteValue(), assertWritable() for the Node writers
 docs/
   philosophy.md            <- Product philosophy + design rules
 logs/
