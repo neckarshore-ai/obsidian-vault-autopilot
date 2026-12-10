@@ -10,17 +10,17 @@ Found in a live run (issue #146): to judge whether an inbox note was obsolete, n
 
 ## What it covers
 
-Every call that leaves the vault folder:
+Every call that reaches a network or a service outside the vault:
 
 1. `gh`, `git fetch`, `git pull`, `git push`, `git clone`, and any other git remote operation.
 2. `curl`, `wget`, and any other HTTP client, including from a script.
 3. Web fetch and web search tools.
 4. MCP servers other than the one serving this vault, such as mail, calendar, chat, GitHub or ticket systems.
 
-Local reads outside the vault that a skill's own spec names (for example skill-library-sync reading a skill library folder, or the plugin's own `scripts/` and `references/`) are not covered by this rule. Their spec is their gate.
+Local file access outside the vault that a skill's own spec names is not covered by this rule: reads such as skill-library-sync reading a skill library folder or the plugin's own `scripts/` and `references/`, and scratch output such as obsidian-bases-generator's scan file in the temp folder. Their spec is their gate.
 
 ## What to do instead
 
 1. Judge from what the vault holds: frontmatter, body, links, filenames, dates.
-2. If a signal could only be measured outside the vault (is this pull request merged, is this link still alive, is this event over), report it as **unmeasured** in the preview or findings, with the reason. An unmeasured signal never counts toward Archive or Trash.
-3. If the user wants it measured, ask for that one call in the conversation, name it, and wait for a yes. A yes covers that call only, not the rest of the run.
+2. If the user wants a signal measured outside the vault (is this pull request merged, is this link still alive, is this event over), ask for that one call in the conversation, name it, and wait for a yes. A yes covers that call only, not the rest of the run. A call that was approved and succeeded is a measured signal and may be used like any other.
+3. Without that yes, or when the approved call fails, report the signal as **unmeasured** in the preview or findings, with the reason. An unmeasured signal never counts toward Archive or Trash.
