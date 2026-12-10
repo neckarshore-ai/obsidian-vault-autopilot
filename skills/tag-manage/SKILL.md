@@ -52,7 +52,7 @@ Show the user the audit output. It covers:
 
 ```bash
 node ".../cli.js" plan <vault> \
-  (--ops ops.json | --from-recs .tag-manage-recommendations.json [--ids 1,3]) \
+  (--ops ops.json | --from-recs .tag-manage-recommendations.json --run <run> [--ids 1,3]) \
   [--max N]
 ```
 
@@ -62,11 +62,11 @@ Show the per-note diffs. **Human gate:** for any merge, state it is irreversible
 
 ```bash
 node ".../cli.js" apply <vault> \
-  (--ops ops.json | --from-recs .tag-manage-recommendations.json [--ids 1,3]) \
+  (--ops ops.json | --from-recs .tag-manage-recommendations.json --run <run> [--ids 1,3]) \
   [--max N] --write
 ```
 
-The `--from-recs` flag is the primary flow after an audit: it reads the `.tag-manage-recommendations.json` the audit wrote, optionally filtered by `--ids 1,3` (comma-separated recommendation IDs). The user can say "apply all", "apply 1, 3", or "skip 2" (with or without a leading "#") — map those to the `--from-recs` + `--ids` flags accordingly.
+The `--from-recs` flag is the primary flow after an audit: it reads the `.tag-manage-recommendations.json` the audit wrote, optionally filtered by `--ids 1,3` (comma-separated recommendation IDs). Pass `--run` with the run id the report prints in its summary (`**Run:**`). IDs are positional within one audit, and every audit overwrites the sidecars, so plan and apply refuse (exit 2, nothing written) when the sidecar belongs to a different audit than the report the IDs came from, or when `--run` is missing for an audit-written sidecar (#129). On a refusal, read the newest report or re-run the audit. The user can say "apply all", "apply 1, 3", or "skip 2" (with or without a leading "#") — map those to the `--from-recs` + `--ids` flags accordingly.
 
 `--ops ops.json` is the manual escape hatch for hand-crafted operation files.
 
@@ -189,8 +189,8 @@ Nest recs are deliberately kept **out** of `.tag-manage-recommendations.json` an
 **Apply a nest** through the normal Stage-2 path (no new flags) — point `--from-recs` at the nest sidecar:
 
 ```bash
-node ".../cli.js" plan  <vault> --from-recs .tag-manage-nest.json --ids 1,2          # dry-run preview
-node ".../cli.js" apply <vault> --from-recs .tag-manage-nest.json --ids 1,2 --write   # after confirm
+node ".../cli.js" plan  <vault> --from-recs .tag-manage-nest.json --run <run> --ids 1,2          # dry-run preview
+node ".../cli.js" apply <vault> --from-recs .tag-manage-nest.json --run <run> --ids 1,2 --write   # after confirm
 ```
 
 A nest is a rename onto a slash path, so it rides the same `applyOps` + survival + mass-change guards and the same confirm gate as every other op. It **converges**: once `#Investing/DayTrading` exists, a re-audit proposes no further nest for it.
@@ -209,8 +209,8 @@ They are kept **out** of `.tag-manage-recommendations.json` and out of the defau
 **Apply a removal** through the normal Stage-2 path (no new flags) — point `--from-recs` at the removals sidecar:
 
 ```bash
-node ".../cli.js" plan  <vault> --from-recs .tag-manage-removals.json --ids 1,2          # dry-run preview
-node ".../cli.js" apply <vault> --from-recs .tag-manage-removals.json --ids 1,2 --write   # after confirm
+node ".../cli.js" plan  <vault> --from-recs .tag-manage-removals.json --run <run> --ids 1,2          # dry-run preview
+node ".../cli.js" apply <vault> --from-recs .tag-manage-removals.json --run <run> --ids 1,2 --write   # after confirm
 ```
 
 A removal rides the same `applyOps` + survival + mass-change guards and the same confirm gate as every other op — an artifact on many notes (an Apple-import `1`) trips the mass-change guard and aborts unless `--max` is raised, by design. It **converges**: once removed, a re-audit proposes it no more and clears the sidecar to `[]`.
