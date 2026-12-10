@@ -12,6 +12,8 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 ### Fixed
 
+- **property-describe: a missing field, TBD writes, notes without tags** (#144, found in the v0.6.0 live run). Step 5 names recipe (c) for a note that has no `description`. Notes that get `description: TBD` now appear in the preview before anything is written, and get the tag and the skill-log row like every other write. Recipe (d) in `references/yaml-edits.md` says how to add a `tags:` field when a note has none (shared by every skill that tags). Recipe (g) reorders only in a skill that names it; property-describe does not.
+
 - **A skill's write keeps the note's real creation time and an honest modification time** (#142). The birthtime restore used `touch -t` with YAML `created`, which set the creation **and** modification time to `created` 00:00: the real time of day was lost and the modification time moved into the past. `scripts/file-times.sh` captures the birthtime before the write and restores exactly that afterwards, leaving the modification time at the write time; `created` is used only when it names an earlier day. The restore goes through UTC and a reference file, so a time inside the repeated daylight-saving hour and the fractional seconds of the modification time survive. macOS only: on Linux the birthtime cannot be set, and `restore` is a no-op that says so.
 
 ## [0.6.0] — 2026-12-10

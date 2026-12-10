@@ -168,14 +168,16 @@ Never match `<field>:` against the joined frontmatter string — it may also app
 5. Never insert before an opening field that "looks related". Frontmatter is order-insignificant for YAML; appending at the end is always safe.
 ```
 
-> **Note:** Recipe (c) is the safe INSERT primitive — append-at-end is always structurally safe. It does NOT produce a canonical human-readable layout. The canonical order (`title` first, `tags` last, …) is applied by the **recipe (g) finalize pass**, which runs after inserts. Insert with (c); reorder with (g).
+> **Note:** Recipe (c) is the safe INSERT primitive — append-at-end is always structurally safe. It does NOT produce a canonical human-readable layout. The canonical order (`title` first, `tags` last, …) is applied by the **recipe (g) finalize pass**, which runs after inserts. Insert with (c); reorder with (g). Recipe (g) runs only in a skill that names it in its own workflow (today property-enrich); a skill whose Boundaries forbid touching other properties leaves the order as recipe (c) wrote it.
 
 ## Recipe (d) — Append to a list field (e.g. `tags:`)
 
 This is the F15 surface. Read it twice.
 
 ```text
-1. Read frontmatter lines (recipe a).
+1. Read frontmatter lines (recipe a). If the frontmatter has no `tags:` line, add one with
+   recipe (c) as the block form `tags:` followed by `  - <value>`, and stop: the tag is written.
+   A note without frontmatter gets one the same way (recipe c, step 1).
 2. Convert inline `tags: [X, Y]` to block format if needed (per references/skill-log.md):
    a. If a line matches `tags: [...]` exactly (per-line regex), parse the items.
    b. Replace that single line with: `tags:` followed by one `  - <item>` per item.
