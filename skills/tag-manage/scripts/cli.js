@@ -10,6 +10,7 @@
 // no new inode, unlike the Edit/Write tools), exit codes 0 / 1 / 2.
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { applyOps, auditFindings, buildInventory, frontmatterTags } = require('./tags.js');
 const { analyze } = require('./analysis.js');
 const { classifyTag } = require('./convention.js');
@@ -205,7 +206,13 @@ function writeUniqueReport(dirAbs, base, content) {
   }
 }
 
-function runAudit(dir, { date, fileStamp = '', defaultsPath, configText, reportDirAbs, nameSuffix = '' }) {
+// #129: a run id binds a report to the sidecars written with it. Random, not the report
+// name: the unique name is only known after the write, and the id must be in the report.
+function newRunId() {
+  return `${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}-${crypto.randomBytes(3).toString('hex')}`;
+}
+
+function runAudit(dir, { date, fileStamp = '', defaultsPath, configText, reportDirAbs, nameSuffix = '', runId = newRunId() }) {
   const dict = loadConfig({ defaultsPath, configText });
   const tagOpts = { body: dict.bodyTags !== 'report' };
   // Walk once: scanned files + the _-folders the scan skips (#236 blindspot).
@@ -231,13 +238,16 @@ function runAudit(dir, { date, fileStamp = '', defaultsPath, configText, reportD
   // Slice 1a: numeric-artifact removal candidates. Destructive + opt-in, so kept in
   // a SEPARATE list + file (mirrors nest) — never bundled into the default "apply all".
   const removalRecommendations = buildRemovalRecommendations(inventory, findings.numericArtifacts, notes, tagOpts);
+  for (const list of [recommendations, nestRecommendations, removalRecommendations]) {
+    for (const r of list) r.run = runId;
+  }
   const ctx = buildContext(inventory, dict);
   const violators = inventory.filter((r) => classifyTag(r.display, ctx).violation).length;
   const conformityPct = inventory.length ? Math.round(((inventory.length - violators) / inventory.length) * 100) : 100;
   const coveragePct = analysis.totalNotes ? Math.round((analysis.taggedNotes / analysis.totalNotes) * 100) : 0;
   const singletonRatioPct = inventory.length ? Math.round((analysis.singletons.length / inventory.length) * 100) : 0;
   const report = renderReport({ scope: 'Vault-wide', date, analysis, findings,
-    recommendations, nestRecommendations, removalRecommendations, healthScore: { conformityPct, coveragePct, singletonRatioPct }, excluded });
+    recommendations, nestRecommendations, removalRecommendations, healthScore: { conformityPct, coveragePct, singletonRatioPct }, excluded, runId });
   let reportPath = null;
   if (reportDirAbs) {
     fs.mkdirSync(reportDirAbs, { recursive: true });
@@ -259,11 +269,25 @@ function runAudit(dir, { date, fileStamp = '', defaultsPath, configText, reportD
       fs.writeFileSync(removalsPath, JSON.stringify(removalRecommendations, null, 2), 'utf8');
     }
   }
-  return { report, recommendations, reportPath, nestRecommendations, removalRecommendations, hierarchyErrors };
+  return { report, recommendations, reportPath, nestRecommendations, removalRecommendations, hierarchyErrors, runId };
 }
 
 // Filter recs by --ids selection WITHOUT flattening — keeps rec.source/rec.ops intact so the
 // apply-boundary guard (validateRecs) can source-gate Tier 2. selectOps flattens on top of it.
+// #129: recs an audit wrote carry `run`. Applying them requires the run id of the report
+// the IDs were read from; a sidecar overwritten by a later audit refuses. Recs without
+// `run` (hand-written, tag-organize merges, sidecars from before this check) pass as before.
+function assertRunMatches(recs, run) {
+  const runs = [...new Set(recs.map((r) => r.run).filter(Boolean))];
+  if (runs.length === 0) return;
+  if (!run) {
+    throw new Error(`this sidecar was written by audit ${runs.join(', ')}; pass --run with the run id printed in the report you read the IDs from`);
+  }
+  if (runs.some((r) => r !== run)) {
+    throw new Error(`the IDs come from run ${run}, but this sidecar now holds a different audit (${runs.join(', ')}); read the newest report, or re-run the audit, and use its IDs`);
+  }
+}
+
 function selectRecs(recommendations, selection) {
   return selection === 'all' ? recommendations : recommendations.filter((r) => selection.includes(r.id));
 }
@@ -391,7 +415,7 @@ function runInduce(dir, { reportDirAbs, date, fileStamp = '', scope = 'Vault-wid
 if (require.main === module) {
   const [cmd, ...rest] = process.argv.slice(2);
   // Flags whose value argument must not be mistaken for the vault target.
-  const flagsWithValues = new Set(['--ops', '--max', '--from-recs', '--ids', '--report-dir', '--config', '--date', '--parent', '--children']);
+  const flagsWithValues = new Set(['--ops', '--max', '--from-recs', '--ids', '--run', '--report-dir', '--config', '--date', '--parent', '--children']);
   const target = rest.find((a) => !a.startsWith('--') && !flagsWithValues.has(rest[rest.indexOf(a) - 1]));
   const positionals = rest.filter((a, i) => !a.startsWith('--') && !flagsWithValues.has(rest[i - 1]));
   try {
@@ -443,13 +467,13 @@ if (require.main === module) {
       if (out.nestRecommendations && out.nestRecommendations.length) {
         console.error(`\n${out.nestRecommendations.length} nest recommendation(s) (declared hierarchy). Review, then apply opt-in:`);
         for (const r of out.nestRecommendations) console.error(`  [${r.id}] ${r.from} -> ${r.to} (${r.notesAffected} notes)`);
-        if (reportDirAbs) console.error(`  apply: cli.js plan <vault> --from-recs "${path.join(reportDirAbs, '.tag-manage-nest.json')}" --ids <ids>`);
+        if (reportDirAbs) console.error(`  apply: cli.js plan <vault> --from-recs "${path.join(reportDirAbs, '.tag-manage-nest.json')}" --run ${out.runId} --ids <ids>`);
       }
       // Make the opt-in removal candidates discoverable; removal is destructive, NOT part of "apply all".
       if (out.removalRecommendations && out.removalRecommendations.length) {
         console.error(`\n${out.removalRecommendations.length} removal candidate(s) (numeric artifacts). Review each — a bare year could be intentional — then apply opt-in:`);
         for (const r of out.removalRecommendations) console.error(`  [${r.id}] remove ${r.from} (${r.notesAffected} notes)`);
-        if (reportDirAbs) console.error(`  apply: cli.js plan <vault> --from-recs "${path.join(reportDirAbs, '.tag-manage-removals.json')}" --ids <ids>`);
+        if (reportDirAbs) console.error(`  apply: cli.js plan <vault> --from-recs "${path.join(reportDirAbs, '.tag-manage-removals.json')}" --run ${out.runId} --ids <ids>`);
       }
       process.exit(0);
     }
@@ -468,6 +492,9 @@ if (require.main === module) {
         const recsData = JSON.parse(fs.readFileSync(fromRecs, 'utf8'));
         const idsRaw = getFlagValue(rest, '--ids');
         const selection = idsRaw ? idsRaw.split(',').map((s) => parseInt(s.trim(), 10)) : 'all';
+        // #129: check the whole file, not only the picked recs: a sidecar from another
+        // audit means every positional ID in the user's report may point elsewhere.
+        assertRunMatches(recsData, getFlagValue(rest, '--run'));
         const picked = selectRecs(recsData, selection);
         // Apply-boundary guard (Slice 2): validate the SELECTED rec objects against the live
         // inventory before flattening. Throws -> caught below -> ABORTED, exit 2, nothing written.

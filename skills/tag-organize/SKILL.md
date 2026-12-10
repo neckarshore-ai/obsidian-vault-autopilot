@@ -106,13 +106,14 @@ per approved cluster. The user may rename a proposed parent before you persist i
 (the proposal's casing is a starting point, not a mandate).
 
 **5. Apply the nests via the existing guarded path.** Re-audit to surface the
-nest recommendations the declared hierarchy now implies, then plan and apply:
+nest recommendations the declared hierarchy now implies, then plan and apply with
+the run id that audit's report prints (`**Run:**`):
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/skills/tag-manage/scripts/cli.js" audit "${OBSIDIAN_VAULT_PATH}" --report-dir <dir>
-node "${CLAUDE_PLUGIN_ROOT}/skills/tag-manage/scripts/cli.js" plan  "${OBSIDIAN_VAULT_PATH}" --from-recs <dir>/.tag-manage-nest.json --ids 1,2
+node "${CLAUDE_PLUGIN_ROOT}/skills/tag-manage/scripts/cli.js" plan  "${OBSIDIAN_VAULT_PATH}" --from-recs <dir>/.tag-manage-nest.json --run <run> --ids 1,2
 # Human gate: "I will nest tags in N notes in <vault>. Confirm?" — wait for yes.
-node "${CLAUDE_PLUGIN_ROOT}/skills/tag-manage/scripts/cli.js" apply "${OBSIDIAN_VAULT_PATH}" --from-recs <dir>/.tag-manage-nest.json --ids 1,2 --write
+node "${CLAUDE_PLUGIN_ROOT}/skills/tag-manage/scripts/cli.js" apply "${OBSIDIAN_VAULT_PATH}" --from-recs <dir>/.tag-manage-nest.json --run <run> --ids 1,2 --write
 ```
 
 A nest is a rename onto a slash path, so it rides the same `applyOps` + survival +
