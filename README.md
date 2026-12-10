@@ -21,7 +21,7 @@ in full before processing sensitive content.
 
 **Eleven skills** manage your vault automatically: four launch-scope skills validated to Gold-Run coverage (three stable, `property-describe` still beta), plus seven more shipped in beta and usable today.
 
-> **New in v0.5.0:** `tag-manage` keeps the brand spellings your vault already uses (`iOS`, `VibeCoding`) and asks instead of guessing when two spellings disagree, and a frontmatter-only mode (`"bodyTags": "report"`) leaves `#tags` in note text untouched. `skill-library-sync` no longer retires skills it never looked for, sees symlinked skills, and keeps your own frontmatter.
+> **New in v0.6.0 (safety release):** every value a skill writes is quoted, and every written note is checked after the write and restored if the write broke it. If you ran `property-enrich` or `property-describe` before, check your vault (command in the [v0.6.0 release notes](CHANGELOG.md)). `note-quality-check` shows a note's content before anything goes to the trash; `skill-library-sync` no longer walks the vault root or retires live skills.
 
 ### Launch-scope skills (Gold-Run validated)
 

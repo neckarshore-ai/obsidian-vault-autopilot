@@ -10,6 +10,10 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-10
+
+> **Safety release.** Before 0.6.0, `property-enrich` and `property-describe` wrote titles and descriptions unquoted. A value such as `Dossier: Example GmbH`, `**Bold heading**` or a description with an apostrophe made the whole frontmatter of the note unparseable, and Obsidian then showed no properties for it. 0.6.0 quotes every written value and checks every written note. If you ran either skill before, check your vault with the command in the release notes.
+
 ### Documentation
 
 - **The docs say what the skills do.** README and ROADMAP no longer list `aliases`, `source` and `priority` as fields `property-enrich` fills (it fills `title`, `created`, `modified`); ROADMAP no longer calls v0.2.0 the current release (it is v0.5.0); shipped examples and assets no longer carry folder names from the maintainer's own vault (the inbox-drafts base now filters `Inbox`, adapt it to yours).
