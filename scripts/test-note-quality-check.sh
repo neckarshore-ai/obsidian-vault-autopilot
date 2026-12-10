@@ -265,6 +265,23 @@ grep -q "findings-file.md" "$SKILL" \
   && ok "report: findings-file.md step present" \
   || fail "report: no findings-file step"
 
+# Trash gate (roadmap 2026-12-09 item 5): Trash is never decided from a table row alone.
+grep -qF "Trash Confirmation Gate" "$SKILL" \
+  && ok "Trash Confirmation Gate section present" \
+  || fail "Trash Confirmation Gate section missing"
+grep -qF "A cluster-wide or range Trash is refused" "$SKILL" \
+  && ok "cluster-wide / range Trash refused" \
+  || fail "cluster-wide / range Trash not refused"
+grep -qF "first 10 non-empty lines" "$SKILL" \
+  && ok "content excerpt shown before trash" \
+  || fail "no content excerpt before trash"
+grep -qF "| Why |" "$SKILL" \
+  && ok "walk-through table carries a Why column" \
+  || fail "walk-through table has no Why column"
+grep -qF '`all A` or `1-5 A, 6T`' "$SKILL" \
+  && fail "example still offers a range next to T without the gate" \
+  || ok "example no longer pairs a range with T"
+
 # ─── Section [5/5] Drift guards (already-true claims, pinned) ────────────────
 echo "[5/5] Drift guards"
 
