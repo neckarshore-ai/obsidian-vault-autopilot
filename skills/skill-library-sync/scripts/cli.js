@@ -16,6 +16,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { assertWritable } = require('../../../scripts/lib/frontmatter-check.js');
 const { parseNote, isReplaceableZone, NOTES_HEADING } = require('./library.js');
 const { noteTitle, renderNote, renderIndex, carryFrontmatter } = require('./render.js');
 const { buildInventoryWithFolds } = require('./inventory.js');
@@ -1047,6 +1048,13 @@ function applyPlan(vault, options = {}) {
       referenceHost: config.referenceHost, host, hostAllowed,
     };
   }
+
+  // Post-write parse check, enforced in code: every note this plan writes must have
+  // parseable frontmatter, checked before the first write so a bad plan writes nothing.
+  const current = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null);
+  for (const r of renames) assertWritable(r.to, current(r.from), r.body);
+  for (const w of writes) assertWritable(w.file, current(w.file), w.body);
+  for (const m of moves) assertWritable(m.to, current(m.from), m.body);
 
   for (const r of renames) {
     fs.mkdirSync(path.dirname(r.to), { recursive: true });

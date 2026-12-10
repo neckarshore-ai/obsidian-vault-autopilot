@@ -145,7 +145,7 @@ Examples: `1A 2K` or `all A` or `1-5 A, 6T`
 11. Show max `batch_size` notes per table (default 5). If a cluster has more, continue with a second table after the user decides.
 12. Wait for user decisions. Accept shorthand (e.g. `1A 2A 3K`) or cluster-wide (e.g. `alle A`).
 13. Execute actions immediately after each round (move files, add trash metadata). Trash metadata fields MUST be written per `references/yaml-edits.md` recipes (b/c) — never `str.replace`, never multi-line regex; see `references/trash-concept.md` for the field set.
-14. **Skill Log** — for each actioned file: add `VaultAutopilot` tag and append skill log callout row (see `references/skill-log.md`). YAML tag-list edits and skill-log callout edits MUST follow `references/yaml-edits.md` (recipes d + e).
+14. **Skill Log** — for each actioned file: add `VaultAutopilot` tag and append skill log callout row (see `references/skill-log.md`). YAML tag-list edits and skill-log callout edits MUST follow `references/yaml-edits.md` (recipes d + e). **Post-write parse check (mandatory):** keep each note's original content before its first write in this run; after the batch of field and skill-log writes, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-frontmatter.js" <every note written>` and restore every note it reports `INVALID` from that copy, then report it as a Class-A finding — see `references/yaml-edits.md` § "Post-write parse check".
 15. Continue to next round or next cluster.
 
 ### Phase 4: Report
