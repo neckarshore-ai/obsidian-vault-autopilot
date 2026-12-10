@@ -10,6 +10,10 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 ## [Unreleased]
 
+### Fixed
+
+- **A skill's write keeps the note's real creation time and an honest modification time** (#142). The birthtime restore used `touch -t` with YAML `created`, which set the creation **and** modification time to `created` 00:00: the real time of day was lost and the modification time moved into the past. `scripts/file-times.sh` captures the birthtime before the write and restores exactly that afterwards, leaving the modification time at the write time; `created` is used only when it names an earlier day.
+
 ## [0.6.0] — 2026-12-10
 
 > **Safety release.** Before 0.6.0, `property-enrich` and `property-describe` wrote titles and descriptions unquoted. A value such as `Dossier: Example GmbH`, `**Bold heading**` or a description with an apostrophe made the whole frontmatter of the note unparseable, and Obsidian then showed no properties for it. 0.6.0 single-quotes every free-text value a skill writes (titles, descriptions; dates and lists stay as they are) and checks the notes it writes: Claude's Write/Edit through a plugin hook, OVA's own Node scripts in code before the write, and writes made through other scripts only by an instruction in each SKILL.md, not by a mechanism. If you ran either skill before, check your vault with the command in the release notes.
