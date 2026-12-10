@@ -6,6 +6,8 @@ description: Use when AI-generated or pasted Markdown carries cruft - bold/itali
 
 # AI-Paste Cleanup
 
+**Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
+
 Apply the proven-safe AI-paste cleanup transforms to a note or folder. Deterministic Node script; always dry-run first; never writes without confirmation.
 
 ## Principle: Core + Nahbereich + Report

@@ -10,6 +10,11 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 ## [Unreleased]
 
+### Added
+
+- **Skills stay in the vault** (#146). Every skill now judges notes from the vault alone; a call that leaves the vault (`gh`, git remote operations, `curl`, web, other MCP servers) needs the user's yes to that exact call, otherwise the signal is reported as unmeasured. Found live: note-quality-check called `gh` on another repository to judge whether a note was obsolete, with nobody asked under an auto-approving permission mode. `scripts/test-stay-in-the-vault.sh` holds every SKILL.md to the rule.
+- README: how to update the plugin, and how to use the skills inside Obsidian via Claudian.
+
 ### Fixed
 
 - **A skill's write keeps the note's real creation time and an honest modification time** (#142). The birthtime restore used `touch -t` with YAML `created`, which set the creation **and** modification time to `created` 00:00: the real time of day was lost and the modification time moved into the past. `scripts/file-times.sh` captures the birthtime before the write and restores exactly that afterwards, leaving the modification time at the write time; `created` is used only when it names an earlier day. The restore goes through UTC and a reference file, so a time inside the repeated daylight-saving hour and the fractional seconds of the modification time survive. macOS only: on Linux the birthtime cannot be set, and `restore` is a no-op that says so.

@@ -6,6 +6,8 @@ description: Use when Obsidian vault notes have incomplete or missing YAML front
 
 # Property Enrich
 
+**Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
+
 Fill missing structural metadata: `title`, `created`, `modified`. Additive only — never overwrites existing values, except `modified`, the sanctioned YAML-sanity repairs, the canonical reorder, and the mandated `VaultAutopilot` tag (`references/skill-log.md`). See Boundaries for the full list.
 
 ## When to Run This

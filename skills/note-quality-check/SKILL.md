@@ -6,6 +6,8 @@ description: Use when an Obsidian vault has accumulated old, low-value, or obsol
 
 # Note Quality Check
 
+**Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
+
 Review vault notes by age, content quality, and relevance. Walk the user through decisions in small batches. Conservative — the skill never recommends trashing a note. Only the user decides what goes.
 
 ## Principle: Core + Nahbereich + Report
