@@ -1,8 +1,8 @@
 {
   "repo": "neckarshore-skills/obsidian-vault-autopilot",
-  "audited_sha": "68f54c2190ab5254b5db2b6bf9756b00a30d9b27",
-  "red": true,
-  "red_detail": "assertion-suites gate: failure",
+  "audited_sha": "f63c3641d90f88e5d74908ab3d0ae03da72b14f0",
+  "red": false,
+  "red_detail": null,
   "tests": {
     "total": 576,
     "byType": {
@@ -11,5 +11,5 @@
     "declared": {},
     "lenses": {}
   },
-  "updatedAt": "2026-12-10T07:37:06Z"
+  "updatedAt": "2026-12-10T07:39:01Z"
 }
