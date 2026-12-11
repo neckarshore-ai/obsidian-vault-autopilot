@@ -17,6 +17,8 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 ### Fixed
 
+- **note-quality-check: every write before the move; partial answers; clearer gate** (#143, found in the v0.6.0 live run). Trash metadata, tag and skill-log callout are written at the note's original path, checked, and only then is the note moved; nothing is written inside `_trash/` or `099_Archive/`. A note the answer leaves undecided is asked about once, then recorded as Park. The Trash gate takes notes back with `park 2` (not `keep 2`, easy to confuse with Keep) and no longer shows a "modified" date without a defined source. Keep and Park write nothing to the note. The `trash_origin` example in `references/trash-concept.md` uses single quotes, as the quoting rule requires.
+
 - **A skill's write keeps the note's real creation time and an honest modification time** (#142). The birthtime restore used `touch -t` with YAML `created`, which set the creation **and** modification time to `created` 00:00: the real time of day was lost and the modification time moved into the past. `scripts/file-times.sh` captures the birthtime before the write and restores exactly that afterwards, leaving the modification time at the write time; `created` is used only when it names an earlier day. The restore goes through UTC and a reference file, so a time inside the repeated daylight-saving hour and the fractional seconds of the modification time survive. macOS only: on Linux the birthtime cannot be set, and `restore` is a no-op that says so.
 
 ## [0.6.0] — 2026-12-10

@@ -282,6 +282,24 @@ grep -qF '`all A` or `1-5 A, 6T`' "$SKILL" \
   && fail "example still offers a range next to T without the gate" \
   || ok "example no longer pairs a range with T"
 
+# ─── Issue #143 (live run 2026-12-10): gaps the executor hit ────────────────
+echo "[#143] Write order, partial answers, gate wording"
+TC="${REPO_ROOT}/references/trash-concept.md"
+grep -qF "Write before you move" "$SKILL" \
+  && ok "1: every write (metadata, tag, callout) happens before the move" || fail "1: no write-before-move rule; step 14 still writes into _trash/"
+grep -qF "never written after it reaches" "$SKILL" \
+  && ok "1: nothing is written inside _trash/ or 099_Archive/ after the move" || fail "1: write-after-move not forbidden"
+grep -qF "A note without a decision" "$SKILL" \
+  && ok "2: partial answer rule present" || fail "2: partial answer leaves notes undecided"
+grep -qF "park 2" "$SKILL" && ! grep -qF "keep 2" "$SKILL" \
+  && ok "3: gate takes notes back with park, not keep" || fail "3: gate still says keep for Park"
+grep -qF "modified <YYYY-MM-DD>" "$SKILL" \
+  && fail "4: gate still shows an undefined modified date" || ok "4: gate shows no undefined date field"
+grep -qF "Keep and Park write nothing" "$SKILL" \
+  && ok "5: Keep and Park leave no log row" || fail "5: unclear whether Keep gets a log row"
+grep -qE "^trash_origin: '" "$TC" \
+  && ok "6: trash-concept example quotes trash_origin in single quotes" || fail "6: trash-concept example still uses double quotes"
+
 # ─── Section [5/5] Drift guards (already-true claims, pinned) ────────────────
 echo "[5/5] Drift guards"
 
