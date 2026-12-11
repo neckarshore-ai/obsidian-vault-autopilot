@@ -12,6 +12,8 @@
 #   4. Recipe (g) "runs after inserts" read as binding on every skill; only
 #      property-enrich calls it, and describe's Boundaries forbid reordering.
 #   5. Step 5 stated the quoting rule twice.
+#   3b. (CodeRabbit on PR #150) Recipe (d) tested only a plain `tags:` line, so a
+#       note with `"tags": [X]` went to recipe (c), which replaced X via recipe (b).
 #
 # Exit 0 on PASS, 1 if any assertion fails.
 set -u
@@ -37,6 +39,15 @@ echo "$step6" | grep -qF 'TBD' && ok "TBD notes get tag and callout" || fail "st
 echo "[3] recipe (d) creates a missing tags field"
 grep -qF 'If the frontmatter has no `tags:` line' "$EDITS" \
   && ok "recipe (d) covers a note without tags" || fail "recipe (d) assumes tags: exists"
+
+echo "[3b] recipe (d) matches quoted tags keys (CodeRabbit on #150)"
+recd=$(awk '/^## Recipe \(d\)/{f=1;next} /^## Recipe \(e\)/{f=0} f' "$EDITS")
+echo "$recd" | grep -qF '"tags":' && echo "$recd" | grep -qF "'tags':" \
+  && ok "recipe (d) names the quoted key forms" || fail "recipe (d) checks only a plain tags: line"
+echo "$recd" | grep -qF "recipe (b)'s key forms" \
+  && ok "existence test uses recipe (b)'s key forms" || fail "existence test does not reuse recipe (b)'s key forms"
+echo "$recd" | grep -qF '.rstrip() == '"'"'tags:'"'"'' \
+  && fail "block start still matched as plain tags: only" || ok "block start not plain-only"
 
 echo "[4] recipe (g) scope"
 grep -qF 'runs only in a skill that names it' "$EDITS" \

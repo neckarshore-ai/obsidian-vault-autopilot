@@ -175,13 +175,20 @@ Never match `<field>:` against the joined frontmatter string — it may also app
 This is the F15 surface. Read it twice.
 
 ```text
-1. Read frontmatter lines (recipe a). If the frontmatter has no `tags:` line, add one with
-   recipe (c) as the block form `tags:` followed by `  - <value>`, and stop: the tag is written.
-   A note without frontmatter gets one the same way (recipe c, step 1).
+1. Read frontmatter lines (recipe a). The tags key counts as present in any of recipe (b)'s key forms:
+   `tags:`, `"tags":` or `'tags':`. If the frontmatter has no `tags:` line in any of these
+   forms, add one with recipe (c) as the block form `tags:` followed by `  - <value>`, and
+   stop: the tag is written. A note without frontmatter gets one the same way (recipe c,
+   step 1). A note with a quoted key never takes this path: recipe (c) would hand it to
+   recipe (b), which replaces the value and loses the existing tags.
 2. Convert inline `tags: [X, Y]` to block format if needed (per references/skill-log.md):
-   a. If a line matches `tags: [...]` exactly (per-line regex), parse the items.
-   b. Replace that single line with: `tags:` followed by one `  - <item>` per item.
-3. Find the tags-block start: the first frontmatter line whose .rstrip() == 'tags:'.
+   a. If the key line (any of the three forms) carries an inline list `[...]`, parse the items.
+   b. Replace that single line with the key exactly as written (keep its quotes) followed by
+      `:`, then one `  - <item>` per item.
+   c. Any other inline value (a bare string, a quoted scalar): do not rewrite it; skip the
+      note and report it as "tags in an unsupported shape".
+3. Find the tags-block start: the first frontmatter line whose .rstrip() is one of
+   `tags:`, `"tags":`, `'tags':`.
 4. Walk forward from start+1. The tags-block end is the first frontmatter line that
    does NOT match the per-line regex `^\s*-\s+\S` (i.e. the first line that is no longer a
    list item — could be the next field, a blank line, or the closing ---).
