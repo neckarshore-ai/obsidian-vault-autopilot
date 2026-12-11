@@ -6,6 +6,8 @@ description: Use when an Obsidian vault needs tag auditing, convention-complianc
 
 # Tag Manage
 
+**Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
+
 Audit a vault's existing tags, score them against the PascalCase convention, and apply guided cleanup: rename, merge, remove orphans, fix convention violations. **Cleanup normalizes and consolidates tags that already exist — it never invents new ones** (content-based auto-tagging is a later version, out of scope here).
 
 The engine is a set of deterministic Node scripts (`scripts/tags.js`, `scripts/cli.js`, `scripts/convention.js`, `scripts/config.js`, `scripts/recommend.js`, `scripts/hierarchy.js`, `scripts/report.js`). Determinism is the safety guarantee — never hand-edit notes to "clean tags." The AI reviews the report and runs the confirm gate; the scripts do every byte-level rewrite.

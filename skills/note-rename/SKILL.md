@@ -6,6 +6,8 @@ description: Use when Obsidian vault notes have poor, generic, or uninformative 
 
 # Note Rename
 
+**Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
+
 Give poorly named vault notes clear, descriptive filenames. Rename and fix backlinks. No sorting, no restructuring.
 
 ## Principle: Core + Nahbereich + Report

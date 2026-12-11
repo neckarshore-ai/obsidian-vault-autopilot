@@ -6,6 +6,8 @@ description: Use when Obsidian vault notes need their `status` and `type` frontm
 
 # Property Classify
 
+**Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
+
 Assign `status` (lifecycle) and `type` (category) in one pass. Rule-based, no AI, cheap to run.
 
 ## Principle: Core + Nahbereich + Report

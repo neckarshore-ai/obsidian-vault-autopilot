@@ -6,6 +6,8 @@ description: Use when an Obsidian vault inbox is cluttered and notes need sortin
 
 # Inbox Sort
 
+**Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
+
 Move notes from inbox root into four buckets: `_Work`, `_Personal`, `_Edge Cases`, `WebCaptures & Social`. Fast, reliable, no over-analysis.
 
 ## Principle: Core + Nahbereich + Report
