@@ -56,10 +56,19 @@ function resolveConfigReportDir(vault, relpathRaw) {
   const relpath = validateRelpath(relpathRaw);
   const root = fs.realpathSync(vault);
   const abs = path.resolve(vault, relpath);
-  // Resolve the deepest part that exists; the rest is created later under it.
+  // Resolve the deepest part that exists; the rest is created later under it. lstat, not
+  // existsSync: a dangling symlink "exists" as a link and must be followed to its target.
+  const present = (p) => { try { fs.lstatSync(p); return true; } catch { return false; } };
   let probe = abs;
-  while (!fs.existsSync(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);
-  const real = path.join(fs.realpathSync(probe), path.relative(probe, abs));
+  while (!present(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);
+  let base;
+  if (fs.lstatSync(probe).isSymbolicLink() && !fs.existsSync(probe)) {
+    const target = path.resolve(path.dirname(probe), fs.readlinkSync(probe));
+    base = path.join(fs.realpathSync(path.dirname(probe)), path.relative(path.dirname(probe), target));
+  } else {
+    base = fs.realpathSync(probe);
+  }
+  const real = path.join(base, path.relative(probe, abs));
   const rel = path.relative(root, real);
   if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) {
     throw new Error(`report dir resolves outside the vault: ${relpathRaw}`);

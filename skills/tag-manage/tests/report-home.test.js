@@ -188,6 +188,9 @@ test('resolveConfigReportDir: refuses .., absolute paths and a symlink that leav
   const away = fs.mkdtempSync(path.join(os.tmpdir(), 'tagm-away-'));
   fs.symlinkSync(away, path.join(v, 'link'));
   assert.throws(() => resolveConfigReportDir(v, 'link/reports'), /outside the vault/);
+  // A dangling link counts too: its target may be created later, outside the vault.
+  fs.symlinkSync(path.join(away, 'missing'), path.join(v, 'dang'));
+  assert.throws(() => resolveConfigReportDir(v, 'dang'), /outside the vault/);
 });
 
 test('audit: a config note whose reportDir leaves the vault writes nothing outside it', () => {
