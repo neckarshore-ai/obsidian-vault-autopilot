@@ -51,7 +51,7 @@ for d in "$REPO_ROOT"/skills/*/; do
   missing=""
   while IFS= read -r p; do
     [ -z "$p" ] && continue
-    case "$p" in scripts/test-*|scripts/validate-*|scripts/lib/skill-sets.sh) continue ;; esac
+    case "$p" in scripts/test-*|scripts/lib/skill-sets.sh) continue ;; esac  # dev-only test harness
     [ -e "$TMP/$name/$p" ] || missing="$missing $p"
   done < <(cat "$TMP/$name/SKILL.md" $(find "$TMP/$name/references" -name '*.md' 2>/dev/null) \
            | grep -oE '(references|scripts)/[A-Za-z0-9_./-]*[A-Za-z0-9]' \
@@ -74,9 +74,39 @@ for d in "$REPO_ROOT"/skills/*/; do
   [ -z "$badreq" ] && ok "$name: every require resolves inside the copy" || fail "$name: requires that leave or miss:
 $badreq"
 
+  cwd=$(grep -nE '(node|python3|bash) +"?(\./)?(scripts/|\.\.\./)' "$TMP/$name/SKILL.md" || true)
+  [ -z "$cwd" ] && ok "$name: no script call relative to the working directory" || fail "$name: script calls that depend on the working directory:
+$cwd"
+
+  out=$(env -u CLAUDE_PLUGIN_ROOT bash "$TMP/$name/scripts/verify-bundle.sh" 2>&1)
+  echo "$out" | grep -qF "SKILL_DIR=$(cd "$TMP/$name" && pwd)" \
+    && ok "$name: guard names the skill folder" || fail "$name: guard does not print SKILL_DIR=<folder>"
+
   grep -qF 'scripts/verify-bundle.sh' "$TMP/$name/SKILL.md" \
     && ok "$name: SKILL.md runs the bundle guard" || fail "$name: SKILL.md has no bundle guard"
 done
+
+echo "[7] sync notices a copy whose manifest entry was removed"
+R="$TMP/repo"; mkdir -p "$R"
+(cd "$REPO_ROOT" && tar --exclude='./.git' --exclude='__pycache__' -cf - ./scripts ./references ./skills) | (cd "$R" && tar -xf -)
+python3 - "$R/scripts/skill-bundle.json" <<'PY'
+import json,sys
+p=sys.argv[1]; d=json.load(open(p)); d["skills"]["property-describe"].remove("references/trash-concept.md"); json.dump(d,open(p,"w"))
+PY
+if node "$R/scripts/sync-skill-bundles.js" --check >/dev/null 2>&1; then fail "orphan copy not reported"
+else ok "orphan copy reported"; fi
+node "$R/scripts/sync-skill-bundles.js" --write >/dev/null 2>&1
+[ ! -e "$R/skills/property-describe/references/trash-concept.md" ] && ok "--write removes the orphan copy" || fail "--write left the orphan copy"
+
+echo "[8] sync never overwrites a file it did not generate"
+printf 'own file\n' > "$R/skills/property-describe/references/own.md"
+python3 - "$R/scripts/skill-bundle.json" <<'PY'
+import json,sys
+p=sys.argv[1]; d=json.load(open(p)); d["skills"]["property-describe"].append("references/own.md"); json.dump(d,open(p,"w"))
+PY
+printf 'root version\n' > "$R/references/own.md"
+if node "$R/scripts/sync-skill-bundles.js" --write >/dev/null 2>&1; then fail "--write overwrote a hand-written file"
+else grep -q 'own file' "$R/skills/property-describe/references/own.md" && ok "--write refuses and keeps the hand-written file" || fail "hand-written file changed"; fi
 
 echo "PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

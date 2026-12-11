@@ -32,6 +32,7 @@ if [ "$missing" -gt 0 ]; then
 fi
 
 echo "OK bundle complete ($n files)"
+echo "SKILL_DIR=$SKILL_DIR"
 if [ -z "${CLAUDE_PLUGIN_ROOT:-}" ]; then
   echo "NOTE: not running as a Claude Code plugin. The frontmatter hook (hooks/hooks.json) is not active here; the skill's own post-write parse check is the only check."
 fi

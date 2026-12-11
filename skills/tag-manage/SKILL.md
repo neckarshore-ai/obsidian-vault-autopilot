@@ -8,7 +8,7 @@ description: Use when an Obsidian vault needs tag auditing, convention-complianc
 
 **Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
 
-**Own files first:** `references/…` and `scripts/…` in this skill and its references are inside this skill's folder, `${CLAUDE_SKILL_DIR}` (the folder of this SKILL.md). Before the first write of a run, run `bash "${CLAUDE_SKILL_DIR}/scripts/verify-bundle.sh"`. If it does not print `OK`, or the script itself is missing, stop before writing anything and show the user its output: the skill would otherwise write without its parse check and birthtime restore.
+**Own files first:** `references/…` and `scripts/…` in this skill and its references are inside this skill's folder, `${CLAUDE_SKILL_DIR}` (the folder of this SKILL.md). Before the first write of a run, run `bash "${CLAUDE_SKILL_DIR}/scripts/verify-bundle.sh"`. If it does not print `OK`, or the script itself is missing, stop before writing anything and show the user its output: the skill would otherwise write without its parse check and birthtime restore. Its `SKILL_DIR=` line is this folder's absolute path: where a command in a reference says `${CLAUDE_SKILL_DIR}`, write that path.
 
 Audit a vault's existing tags, score them against the PascalCase convention, and apply guided cleanup: rename, merge, remove orphans, fix convention violations. **Cleanup normalizes and consolidates tags that already exist — it never invents new ones** (content-based auto-tagging is a later version, out of scope here).
 
@@ -55,7 +55,7 @@ Show the user the audit output. It covers:
 **Stage 2 — dry-run preview (plan):**
 
 ```bash
-node ".../cli.js" plan <vault> \
+node "${CLAUDE_SKILL_DIR}/scripts/cli.js" plan <vault> \
   (--ops ops.json | --from-recs .tag-manage-recommendations.json --run <run> [--ids 1,3]) \
   [--max N]
 ```
@@ -65,7 +65,7 @@ Show the per-note diffs. **Human gate:** for any merge, state it is irreversible
 **Stage 2 — apply (only after explicit confirmation):**
 
 ```bash
-node ".../cli.js" apply <vault> \
+node "${CLAUDE_SKILL_DIR}/scripts/cli.js" apply <vault> \
   (--ops ops.json | --from-recs .tag-manage-recommendations.json --run <run> [--ids 1,3]) \
   [--max N] --write
 ```
@@ -159,12 +159,12 @@ Vault-local entries win over the shipped defaults on collision (vault-local `bra
 On a report run where no `reportDir` is resolvable (no `Tag Manage Config.md`, or it has no
 `reportDir`), seed the permanent report home before writing any report:
 
-1. Run `node ".../cli.js" suggest-report-dir <vault>` — it returns ranked candidates as JSON
+1. Run `node "${CLAUDE_SKILL_DIR}/scripts/cli.js" suggest-report-dir <vault>` — it returns ranked candidates as JSON
    (`recommended` plus `candidates[]` with `relpath`, `reason`, `exists`).
 2. Present the recommended fresh location and the alternatives (including any `exists: true`
    continuity folder). State that the choice becomes the permanent home for all future reports.
 3. **Gate:** ask the user to confirm or choose a different location. Wait for the answer.
-4. Run `node ".../cli.js" set-report-dir <vault> "<chosen relpath>"` to write `reportDir`
+4. Run `node "${CLAUDE_SKILL_DIR}/scripts/cli.js" set-report-dir <vault> "<chosen relpath>"` to write `reportDir`
    into `Tag Manage Config.md` (created if absent; existing brands/compounds preserved).
 5. Proceed with the audit. The report (and every later run's before/after reports) now lands
    in that one home — the gate never repeats.
@@ -176,7 +176,7 @@ Beyond cleanup, the skill can promote a **flat** tag to a **nested** one under a
 **Declare a cluster** (deterministic config writer, no LLM):
 
 ```bash
-node ".../cli.js" set-hierarchy <vault> --parent Investing --children DayTrading,SwingTrading,LongTermInvesting
+node "${CLAUDE_SKILL_DIR}/scripts/cli.js" set-hierarchy <vault> --parent Investing --children DayTrading,SwingTrading,LongTermInvesting
 ```
 
 This writes/merges the cluster into the `hierarchy` block of `Tag Manage Config.md` (created if absent; `brands`/`compounds`/`reportDir` preserved). It **refuses** (non-zero exit, nothing written) an invalid cluster — a child with a space, a child already declared under a different parent, or a cycle. Children are unioned into an existing parent (case-insensitive match) and deduped.
@@ -193,8 +193,8 @@ Nest recs are deliberately kept **out** of `.tag-manage-recommendations.json` an
 **Apply a nest** through the normal Stage-2 path (no new flags) — point `--from-recs` at the nest sidecar:
 
 ```bash
-node ".../cli.js" plan  <vault> --from-recs .tag-manage-nest.json --run <run> --ids 1,2          # dry-run preview
-node ".../cli.js" apply <vault> --from-recs .tag-manage-nest.json --run <run> --ids 1,2 --write   # after confirm
+node "${CLAUDE_SKILL_DIR}/scripts/cli.js" plan  <vault> --from-recs .tag-manage-nest.json --run <run> --ids 1,2          # dry-run preview
+node "${CLAUDE_SKILL_DIR}/scripts/cli.js" apply <vault> --from-recs .tag-manage-nest.json --run <run> --ids 1,2 --write   # after confirm
 ```
 
 A nest is a rename onto a slash path, so it rides the same `applyOps` + survival + mass-change guards and the same confirm gate as every other op. It **converges**: once `#Investing/DayTrading` exists, a re-audit proposes no further nest for it.
@@ -213,8 +213,8 @@ They are kept **out** of `.tag-manage-recommendations.json` and out of the defau
 **Apply a removal** through the normal Stage-2 path (no new flags) — point `--from-recs` at the removals sidecar:
 
 ```bash
-node ".../cli.js" plan  <vault> --from-recs .tag-manage-removals.json --run <run> --ids 1,2          # dry-run preview
-node ".../cli.js" apply <vault> --from-recs .tag-manage-removals.json --run <run> --ids 1,2 --write   # after confirm
+node "${CLAUDE_SKILL_DIR}/scripts/cli.js" plan  <vault> --from-recs .tag-manage-removals.json --run <run> --ids 1,2          # dry-run preview
+node "${CLAUDE_SKILL_DIR}/scripts/cli.js" apply <vault> --from-recs .tag-manage-removals.json --run <run> --ids 1,2 --write   # after confirm
 ```
 
 A removal rides the same `applyOps` + survival + mass-change guards and the same confirm gate as every other op — an artifact on many notes (an Apple-import `1`) trips the mass-change guard and aborts unless `--max` is raised, by design. It **converges**: once removed, a re-audit proposes it no more and clears the sidecar to `[]`.

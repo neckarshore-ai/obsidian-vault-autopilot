@@ -8,7 +8,7 @@ description: Use when the user wants a live, database-like dashboard over their 
 
 **Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
 
-**Own files first:** `references/…` and `scripts/…` in this skill and its references are inside this skill's folder, `${CLAUDE_SKILL_DIR}` (the folder of this SKILL.md). Before the first write of a run, run `bash "${CLAUDE_SKILL_DIR}/scripts/verify-bundle.sh"`. If it does not print `OK`, or the script itself is missing, stop before writing anything and show the user its output: the skill would otherwise write without its parse check and birthtime restore.
+**Own files first:** `references/…` and `scripts/…` in this skill and its references are inside this skill's folder, `${CLAUDE_SKILL_DIR}` (the folder of this SKILL.md). Before the first write of a run, run `bash "${CLAUDE_SKILL_DIR}/scripts/verify-bundle.sh"`. If it does not print `OK`, or the script itself is missing, stop before writing anything and show the user its output: the skill would otherwise write without its parse check and birthtime restore. Its `SKILL_DIR=` line is this folder's absolute path: where a command in a reference says `${CLAUDE_SKILL_DIR}`, write that path.
 
 Generate live, database-like dashboards over the vault by writing `.base` files. Unlike a passive format reference, this skill is proactive: it inspects which properties are actually populated across the vault and only proposes dashboards that will contain real data. A dashboard built on a property that only three notes use is noise, not signal.
 
@@ -36,7 +36,7 @@ This skill obeys the plugin-wide conventions. Read them before writing:
 Resolve the vault via `${OBSIDIAN_VAULT_PATH}` (no hardcoded paths — `docs/philosophy.md`). Then run the bundled scanner, which excludes the protected folders, parses YAML frontmatter, and reports property coverage, the tag inventory, and the folder inventory:
 
 ```bash
-python3 scripts/scan_properties.py "${OBSIDIAN_VAULT_PATH}" --json /tmp/vault-scan.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/scan_properties.py" "${OBSIDIAN_VAULT_PATH}" --json /tmp/vault-scan.json
 ```
 
 Report the result to the user as a coverage table before proposing anything. Coverage — the percentage of notes carrying a property — is the deciding metric. Example shape (yours will differ; always use the live scan, never these numbers):
@@ -86,7 +86,7 @@ A `.base` file is pure YAML config — it does NOT get Obsidian Markdown propert
 Validate every generated base before writing is complete. A silently broken base renders as a YAML error, or a column that never appears, in Obsidian:
 
 ```bash
-python3 scripts/validate_base.py <generated-file>.base
+python3 "${CLAUDE_SKILL_DIR}/scripts/validate_base.py" <generated-file>.base
 ```
 
 The script checks valid YAML and that every `formula.X` referenced in `order`, `groupBy`, `summaries`, or `properties` is defined under `formulas`. It does not check the Bases expression language itself — so also confirm by eye against `references/bases-syntax.md`:

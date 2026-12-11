@@ -24,6 +24,7 @@
       "scripts/detect-clone-cluster.sh",
       "scripts/file-times.sh",
       "scripts/lib/frontmatter-check.js",
+      "scripts/validate-recipe-g.py",
       "scripts/verify-bundle.sh"
     ],
     "note-quality-check": [
@@ -42,6 +43,7 @@
       "scripts/detect-clone-cluster.sh",
       "scripts/file-times.sh",
       "scripts/lib/frontmatter-check.js",
+      "scripts/validate-recipe-g.py",
       "scripts/verify-bundle.sh"
     ],
     "note-rename": [
@@ -63,6 +65,7 @@
       "scripts/detect-clone-cluster.sh",
       "scripts/file-times.sh",
       "scripts/lib/frontmatter-check.js",
+      "scripts/validate-recipe-g.py",
       "scripts/verify-bundle.sh"
     ],
     "obsidian-bases-generator": [
@@ -78,6 +81,7 @@
       "scripts/check-frontmatter.js",
       "scripts/file-times.sh",
       "scripts/lib/frontmatter-check.js",
+      "scripts/validate-recipe-g.py",
       "scripts/verify-bundle.sh"
     ],
     "property-classify": [
@@ -96,6 +100,7 @@
       "scripts/detect-clone-cluster.sh",
       "scripts/file-times.sh",
       "scripts/lib/frontmatter-check.js",
+      "scripts/validate-recipe-g.py",
       "scripts/verify-bundle.sh"
     ],
     "property-describe": [
@@ -114,6 +119,7 @@
       "scripts/detect-clone-cluster.sh",
       "scripts/file-times.sh",
       "scripts/lib/frontmatter-check.js",
+      "scripts/validate-recipe-g.py",
       "scripts/verify-bundle.sh"
     ],
     "property-enrich": [
@@ -133,6 +139,7 @@
       "scripts/detect-clone-cluster.sh",
       "scripts/file-times.sh",
       "scripts/lib/frontmatter-check.js",
+      "scripts/validate-recipe-g.py",
       "scripts/verify-bundle.sh"
     ],
     "skill-library-sync": [
@@ -148,6 +155,7 @@
       "scripts/check-frontmatter.js",
       "scripts/file-times.sh",
       "scripts/lib/frontmatter-check.js",
+      "scripts/validate-recipe-g.py",
       "scripts/verify-bundle.sh"
     ],
     "tag-manage": [

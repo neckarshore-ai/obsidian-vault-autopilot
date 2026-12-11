@@ -13,4 +13,5 @@ references/yaml-sanity.md
 scripts/check-frontmatter.js
 scripts/file-times.sh
 scripts/lib/frontmatter-check.js
+scripts/validate-recipe-g.py
 scripts/verify-bundle.sh
