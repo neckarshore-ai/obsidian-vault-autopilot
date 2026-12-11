@@ -16,7 +16,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { assertWritable, FrontmatterWriteError } = require('../../../scripts/lib/frontmatter-check.js');
+const { assertWritable, FrontmatterWriteError } = require('./lib/frontmatter-check.js');
 const { parseNote, isReplaceableZone, NOTES_HEADING } = require('./library.js');
 const { noteTitle, renderNote, renderIndex, carryFrontmatter } = require('./render.js');
 const { buildInventoryWithFolds } = require('./inventory.js');

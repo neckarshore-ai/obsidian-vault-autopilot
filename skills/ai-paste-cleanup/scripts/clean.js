@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { assertWritable } = require('../../../scripts/lib/frontmatter-check.js');
+const { assertWritable } = require('./lib/frontmatter-check.js');
 const { applyAll } = require('./rules.js');
 
 const SKIP_DIRS = new Set(['_trash', '.obsidian', '.git', 'node_modules']);
