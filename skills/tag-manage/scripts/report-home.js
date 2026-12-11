@@ -61,14 +61,12 @@ function resolveConfigReportDir(vault, relpathRaw) {
   const present = (p) => { try { fs.lstatSync(p); return true; } catch { return false; } };
   let probe = abs;
   while (!present(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);
-  let base;
+  // A dangling link is refused outright: where it would lead is only knowable once its
+  // target exists, and resolving it on paper can be fooled by a second link.
   if (fs.lstatSync(probe).isSymbolicLink() && !fs.existsSync(probe)) {
-    const target = path.resolve(path.dirname(probe), fs.readlinkSync(probe));
-    base = path.join(fs.realpathSync(path.dirname(probe)), path.relative(path.dirname(probe), target));
-  } else {
-    base = fs.realpathSync(probe);
+    throw new Error(`report dir runs through a dangling symlink: ${relpathRaw}`);
   }
-  const real = path.join(base, path.relative(probe, abs));
+  const real = path.join(fs.realpathSync(probe), path.relative(probe, abs));
   const rel = path.relative(root, real);
   if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) {
     throw new Error(`report dir resolves outside the vault: ${relpathRaw}`);

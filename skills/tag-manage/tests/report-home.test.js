@@ -190,7 +190,13 @@ test('resolveConfigReportDir: refuses .., absolute paths and a symlink that leav
   assert.throws(() => resolveConfigReportDir(v, 'link/reports'), /outside the vault/);
   // A dangling link counts too: its target may be created later, outside the vault.
   fs.symlinkSync(path.join(away, 'missing'), path.join(v, 'dang'));
-  assert.throws(() => resolveConfigReportDir(v, 'dang'), /outside the vault/);
+  assert.throws(() => resolveConfigReportDir(v, 'dang'), /outside the vault|dangling/);
+  // A dangling link whose target runs through another link inside the vault that points away.
+  fs.symlinkSync(away, path.join(v, 'hop'));
+  fs.symlinkSync(path.join(v, 'hop', 'missing'), path.join(v, 'dang2'));
+  assert.throws(() => resolveConfigReportDir(v, 'dang2'), /outside the vault|dangling/);
+  fs.symlinkSync(path.join(v, 'missing-inside'), path.join(v, 'dang3'));
+  assert.throws(() => resolveConfigReportDir(v, 'dang3/reports'), /dangling/);
 });
 
 test('audit: a config note whose reportDir leaves the vault writes nothing outside it', () => {
