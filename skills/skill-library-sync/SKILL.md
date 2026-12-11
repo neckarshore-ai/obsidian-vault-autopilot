@@ -6,6 +6,8 @@ description: Use when a vault holds a library of notes about Claude Code skills 
 
 # Skill Library Sync
 
+**Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
+
 Reconcile the vault's Skill Library against the skills that actually exist: the
 user's own skills, the installed plugins, and the repositories named in the
 config. Create what is missing, re-locate what moved, retire what is gone.

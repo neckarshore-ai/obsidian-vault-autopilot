@@ -6,6 +6,8 @@ description: Use when Obsidian vault notes need AI-generated description propert
 
 # Property Describe
 
+**Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
+
 Generate a concise `description` property for vault notes by reading their content and distilling it to one sentence (max 250 characters). Like a meta description for a web page — scannable, specific, English.
 
 ## Principle: Core + Nahbereich + Report

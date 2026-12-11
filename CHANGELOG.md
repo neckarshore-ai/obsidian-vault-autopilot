@@ -10,6 +10,11 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 ## [Unreleased]
 
+### Added
+
+- **Skills stay in the vault** (#146). Every skill now judges notes from the vault alone; a call that leaves the vault (`gh`, git remote operations, `curl`, web, other MCP servers) needs the user's yes to that exact call, otherwise the signal is reported as unmeasured. Found live: note-quality-check called `gh` on another repository to judge whether a note was obsolete, with nobody asked under an auto-approving permission mode. `scripts/test-stay-in-the-vault.sh` holds every SKILL.md to the rule.
+- README: how to update the plugin, and how to use the skills inside Obsidian via Claudian.
+
 ### Fixed
 
 - **note-quality-check: every write before the move; partial answers; clearer gate** (#143, found in the v0.6.0 live run). Trash metadata, tag and skill-log callout are written at the note's original path, checked, and only then is the note moved; nothing is written inside `_trash/` or `099_Archive/`. A note the answer leaves undecided is asked about once, then recorded as Park. The Trash gate takes notes back with `park 2` (not `keep 2`, easy to confuse with Keep) and no longer shows a "modified" date without a defined source. Keep and Park write nothing to the note. The `trash_origin` example in `references/trash-concept.md` uses single quotes, as the quoting rule requires.

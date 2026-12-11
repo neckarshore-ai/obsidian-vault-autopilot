@@ -5,6 +5,8 @@ description: Use when an Obsidian vault's flat tags should be organized into a n
 
 # Tag Organize
 
+**Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
+
 Propose a nested tag hierarchy for a vault's flat, sprawling tags. The model
 groups existing flat tags into candidate parent/child families; you review,
 disambiguate, and approve; the deterministic engine applies the nests.

@@ -97,6 +97,7 @@ New to this plugin? Follow the **[Getting Started](docs/getting-started.md)** gu
 | 3 | **Cooldown** | Files newer than 3 days (configurable) are protected from automation. Gives you time to notice new notes before automation touches them. |
 | 4 | **Skill Log** | Every action is logged with timestamp, skill name, and what changed — in the note frontmatter and in `logs/run-history.md`. |
 | 5 | **Secret Detection** | Files containing API keys, recovery phrases, or financial data are detected. `inbox-sort` flags them in the report for your review; `note-rename` moves them to `_secret/` automatically. In either case, they are never silently sorted into normal categories. |
+| 6 | **Stay in the vault** | Skills judge your notes from the vault alone. A call that leaves the vault (GitHub, the web, other connected services) needs your yes to that exact call first; otherwise the signal is reported as unmeasured. See [`references/stay-in-the-vault.md`](references/stay-in-the-vault.md). |
 
 ### Known Limitations
 
@@ -137,6 +138,42 @@ Then install the plugin:
 ```
 
 > **Note:** Run each command as a separate Claude Code input. Pasting both lines as one input causes Claude Code to treat the entire string as the marketplace source and the clone falls back to SSH.
+
+### Updating
+
+Plugins do not update themselves. After a new release, refresh the marketplace in a terminal:
+
+```bash
+claude plugin marketplace update neckarshore-ai
+```
+
+Then update the plugin:
+
+```bash
+claude plugin update obsidian-vault-autopilot@neckarshore-ai
+```
+
+Restart your Claude Code sessions afterwards; a running session keeps the old version.
+
+### Inside Obsidian (Claudian)
+
+The [Claudian](https://github.com/YishenTu/claudian) plugin runs Claude Code inside Obsidian, and the skills work there. Tested 2026-12-10: the skills appear under `/`, and a preview-only run changed no file. Two ways to load them:
+
+1. **Your user plugins** (Claudian's default, setting "Load user Claude Code settings" on): install as above and the skills are there. This also applies your user-level permission rules inside Obsidian.
+2. **Per vault** (that setting off): put this into `.claude/settings.json` in the vault folder:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "neckarshore-ai": {
+      "source": { "source": "github", "repo": "neckarshore-skills/neckarshore-plugins" }
+    }
+  },
+  "enabledPlugins": { "obsidian-vault-autopilot@neckarshore-ai": true }
+}
+```
+
+If Claudian shows "Model unavailable", see its [troubleshooting guide](https://github.com/YishenTu/claudian/blob/main/docs/troubleshooting.md). Slow session-start hooks in your user settings can exceed its 30-second startup check.
 
 ### Manual
 

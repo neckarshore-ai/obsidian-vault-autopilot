@@ -6,6 +6,8 @@ description: Use when the user wants a live, database-like dashboard over their 
 
 # Obsidian Bases Generator
 
+**Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
+
 Generate live, database-like dashboards over the vault by writing `.base` files. Unlike a passive format reference, this skill is proactive: it inspects which properties are actually populated across the vault and only proposes dashboards that will contain real data. A dashboard built on a property that only three notes use is noise, not signal.
 
 The core principle — scan first, propose second, write third. Never generate a Base against a property that does not meaningfully exist in the vault.
