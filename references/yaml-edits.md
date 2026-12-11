@@ -107,7 +107,7 @@ After every write batch, the skill checks that each note it wrote still parses, 
 1. Before writing a note, keep a copy of its full original content (in memory for a
    single write; in a temporary folder outside the vault for a batch).
 2. Write the batch.
-3. Run:  node "${CLAUDE_PLUGIN_ROOT}/scripts/check-frontmatter.js" <every note written>
+3. Run:  node "${CLAUDE_SKILL_DIR}/scripts/check-frontmatter.js" <every note written>
    Exit 0: done. Exit 1: one line per failing note on stderr, "INVALID <path>:<line>: <reason>".
 4. For each INVALID note: run the check on its copy from step 1.
    a. The copy is valid: this run broke the note. Restore the copy byte for byte at the

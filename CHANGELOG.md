@@ -14,6 +14,7 @@ For implementation detail and internal release notes, see [`logs/changelog.md`](
 
 - **Skills stay in the vault** (#146). Every skill now judges notes from the vault alone; a call that leaves the vault (`gh`, git remote operations, `curl`, web, other MCP servers) needs the user's yes to that exact call, otherwise the signal is reported as unmeasured. Found live: note-quality-check called `gh` on another repository to judge whether a note was obsolete, with nobody asked under an auto-approving permission mode. `scripts/test-stay-in-the-vault.sh` holds every SKILL.md to the rule.
 - README: how to update the plugin, and how to use the skills inside Obsidian via Claudian.
+- **Every skill folder works on its own** (#148). `npx skills add` installs only a skill's folder, so the shared references and scripts (parse check, birthtime restore, clone pre-flight) were missing there. Each skill now carries generated copies, listed in its `BUNDLE.txt`, and runs `scripts/verify-bundle.sh` before its first write; it stops if a file is missing. Paths in the skills point inside the skill's own folder (`${CLAUDE_SKILL_DIR}`), and tag-organize carries the tag-manage scripts it calls. CI fails when a copy drifts from its source.
 
 ### Fixed
 

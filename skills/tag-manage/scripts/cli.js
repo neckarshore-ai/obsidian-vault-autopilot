@@ -11,7 +11,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { assertWritable } = require('../../../scripts/lib/frontmatter-check.js');
+const { assertWritable } = require('./lib/frontmatter-check.js');
 const { applyOps, auditFindings, buildInventory, frontmatterTags } = require('./tags.js');
 const { analyze } = require('./analysis.js');
 const { classifyTag } = require('./convention.js');
