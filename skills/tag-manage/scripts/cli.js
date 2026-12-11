@@ -20,7 +20,7 @@ const { parseHierarchy, buildNestRecommendations } = require('./hierarchy.js');
 const { clusterByName, scoreCluster } = require('./induce.js');
 const { renderReport, renderProposal, REPORT_MARKER_TAG } = require('./report.js');
 const { loadConfig, extractJsonFence } = require('./config.js');
-const { suggestReportDir, setReportDir, setHierarchy } = require('./report-home.js');
+const { suggestReportDir, setReportDir, setHierarchy, resolveConfigReportDir } = require('./report-home.js');
 const { validateRecs } = require('./validate.js');
 
 // Default mass-change ceiling: a single op touching more notes than this aborts.
@@ -379,7 +379,7 @@ function resolveReportContext(target, rest) {
   const reportDirFlag = getFlagValue(rest, '--report-dir');
   const reportDirAbs = reportDirFlag
     ? path.resolve(reportDirFlag)
-    : (cfg && cfg.reportDir ? path.join(target, cfg.reportDir) : null);
+    : (cfg && cfg.reportDir ? resolveConfigReportDir(target, cfg.reportDir) : null);
   const dateFlag = getFlagValue(rest, '--date');
   const iso = new Date().toISOString();
   const date = dateFlag || iso.slice(0, 10);
