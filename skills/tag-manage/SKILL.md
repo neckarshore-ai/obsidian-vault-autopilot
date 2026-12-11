@@ -8,13 +8,15 @@ description: Use when an Obsidian vault needs tag auditing, convention-complianc
 
 **Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
 
+**Own files first:** `references/…` and `scripts/…` in this skill and its references are inside this skill's folder, `${CLAUDE_SKILL_DIR}` (the folder of this SKILL.md). Before the first write of a run, run `bash "${CLAUDE_SKILL_DIR}/scripts/verify-bundle.sh"`. If it does not print `OK`, or the script itself is missing, stop before writing anything and show the user its output: the skill would otherwise write without its parse check and birthtime restore.
+
 Audit a vault's existing tags, score them against the PascalCase convention, and apply guided cleanup: rename, merge, remove orphans, fix convention violations. **Cleanup normalizes and consolidates tags that already exist — it never invents new ones** (content-based auto-tagging is a later version, out of scope here).
 
 The engine is a set of deterministic Node scripts (`scripts/tags.js`, `scripts/cli.js`, `scripts/convention.js`, `scripts/config.js`, `scripts/recommend.js`, `scripts/hierarchy.js`, `scripts/report.js`). Determinism is the safety guarantee — never hand-edit notes to "clean tags." The AI reviews the report and runs the confirm gate; the scripts do every byte-level rewrite.
 
-> **Read first:** [`references/tag-semantics.md`](../../references/tag-semantics.md) (Step 0 finding —
+> **Read first:** [`references/tag-semantics.md`](references/tag-semantics.md) (Step 0 finding —
 > Obsidian matches tags case-insensitively, which is why case-fixes are cosmetic and a different op
-> class than true merges) and [`references/tag-convention.md`](../../references/tag-convention.md)
+> class than true merges) and [`references/tag-convention.md`](references/tag-convention.md)
 > (the PascalCase convention used as the compliance target and the canonical casing source).
 
 ## Principle: Core + Nahbereich + Report
@@ -37,7 +39,7 @@ The engine is a set of deterministic Node scripts (`scripts/tags.js`, `scripts/c
 **Stage 1 — audit (read-only):**
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/skills/tag-manage/scripts/cli.js" \
+node "${CLAUDE_SKILL_DIR}/scripts/cli.js" \
   audit <vault> [--report-dir DIR] [--config FILE] [--date YYYY-MM-DD]
 ```
 

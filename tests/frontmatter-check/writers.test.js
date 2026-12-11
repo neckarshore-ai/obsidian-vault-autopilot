@@ -9,6 +9,9 @@ const path = require('node:path');
 const { applyToVault } = require('../../skills/tag-manage/scripts/cli.js');
 const { cleanPath } = require('../../skills/ai-paste-cleanup/scripts/clean.js');
 const { assertWritable, FrontmatterWriteError } = require('../../scripts/lib/frontmatter-check.js');
+// Each writer loads its own bundled copy of the check (issue #148), so its error class is that copy's.
+const TagManageError = require('../../skills/tag-manage/scripts/lib/frontmatter-check.js').FrontmatterWriteError;
+const PasteCleanupError = require('../../skills/ai-paste-cleanup/scripts/lib/frontmatter-check.js').FrontmatterWriteError;
 
 const VALID = "---\ntitle: 'Ok: quoted'\ntags:\n  - A\n---\n\nBody\n";
 const BROKEN_BY_WRITE = '---\ntitle: Ok: unquoted\ntags:\n  - A\n---\n\nBody\n';
@@ -30,7 +33,7 @@ test('assertWritable: refuses breaking a valid note or writing a new invalid one
 test('tag-manage applyToVault: a transform that breaks frontmatter aborts the whole batch before any write', () => {
   const dir = vault({ 'a.md': VALID, 'b.md': VALID });
   const transform = (text) => ({ text: text.replace("'Ok: quoted'", 'Ok: unquoted'), changed: true });
-  assert.throws(() => applyToVault(dir, [], { write: true, transform }), FrontmatterWriteError);
+  assert.throws(() => applyToVault(dir, [], { write: true, transform }), TagManageError);
   assert.equal(fs.readFileSync(path.join(dir, 'a.md'), 'utf8'), VALID);
   assert.equal(fs.readFileSync(path.join(dir, 'b.md'), 'utf8'), VALID);
 });
@@ -38,7 +41,7 @@ test('tag-manage applyToVault: a transform that breaks frontmatter aborts the wh
 test('ai-paste-cleanup cleanPath: a transform that breaks frontmatter writes nothing', () => {
   const dir = vault({ 'a.md': VALID });
   const transform = (text) => ({ text: text.replace("'Ok: quoted'", 'Ok: unquoted'), changed: true, perRule: {} });
-  assert.throws(() => cleanPath(dir, { write: true, transform }), FrontmatterWriteError);
+  assert.throws(() => cleanPath(dir, { write: true, transform }), PasteCleanupError);
   assert.equal(fs.readFileSync(path.join(dir, 'a.md'), 'utf8'), VALID);
 });
 

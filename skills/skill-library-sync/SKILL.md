@@ -8,6 +8,8 @@ description: Use when a vault holds a library of notes about Claude Code skills 
 
 **Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
 
+**Own files first:** `references/…` and `scripts/…` in this skill and its references are inside this skill's folder, `${CLAUDE_SKILL_DIR}` (the folder of this SKILL.md). Before the first write of a run, run `bash "${CLAUDE_SKILL_DIR}/scripts/verify-bundle.sh"`. If it does not print `OK`, or the script itself is missing, stop before writing anything and show the user its output: the skill would otherwise write without its parse check and birthtime restore.
+
 Reconcile the vault's Skill Library against the skills that actually exist: the
 user's own skills, the installed plugins, and the repositories named in the
 config. Create what is missing, re-locate what moved, retire what is gone.
@@ -61,14 +63,14 @@ write only after the user confirms.
 
 ## Shared conventions
 
-1. `../../references/vault-autopilot-note.md` - protected files and folders.
-2. `../../references/findings-file.md` - the append-only findings ledger. This
+1. `references/vault-autopilot-note.md` - protected files and folders.
+2. `references/findings-file.md` - the append-only findings ledger. This
    skill's own ledger diverges from that convention - see "Findings" below.
-3. `../../references/config-spec.md` - the `skill_library` config section.
+3. `references/config-spec.md` - the `skill_library` config section.
 
 ## Step 1 - Scan
 
-    node "${CLAUDE_PLUGIN_ROOT}/skills/skill-library-sync/scripts/cli.js" scan "$OBSIDIAN_VAULT_PATH"
+    node "${CLAUDE_SKILL_DIR}/scripts/cli.js" scan "$OBSIDIAN_VAULT_PATH"
 
 Prints how many skills exist and how many notes describe them. Writes nothing.
 Without a configured `library_path` it reads no notes at all and says so: the
@@ -76,7 +78,7 @@ vault root is never searched in place of the library (#93).
 
 ## Step 2 - Diff
 
-    node "${CLAUDE_PLUGIN_ROOT}/skills/skill-library-sync/scripts/cli.js" diff "$OBSIDIAN_VAULT_PATH"
+    node "${CLAUDE_SKILL_DIR}/scripts/cli.js" diff "$OBSIDIAN_VAULT_PATH"
 
 Prints the four buckets - created, relocated, retired, renamed - plus
 `unverified` and conflicts, each with a count, and names every note that would
@@ -119,8 +121,8 @@ Show this output to the user. Do not proceed without an explicit confirmation.
 
 ## Step 3 - Apply
 
-    node "${CLAUDE_PLUGIN_ROOT}/skills/skill-library-sync/scripts/cli.js" apply "$OBSIDIAN_VAULT_PATH"
-    node "${CLAUDE_PLUGIN_ROOT}/skills/skill-library-sync/scripts/cli.js" apply "$OBSIDIAN_VAULT_PATH" --write
+    node "${CLAUDE_SKILL_DIR}/scripts/cli.js" apply "$OBSIDIAN_VAULT_PATH"
+    node "${CLAUDE_SKILL_DIR}/scripts/cli.js" apply "$OBSIDIAN_VAULT_PATH" --write
 
 `apply` without `--write` is a preview, but it is not the same preview as
 `diff`: `diff` only classifies notes into buckets, while `apply` in preview
@@ -204,7 +206,7 @@ its reason, and one line per conflict. This records that a run
 happened and what it touched - it does not classify individual findings by
 severity.
 
-That is narrower than `../../references/findings-file.md`, which specifies
+That is narrower than `references/findings-file.md`, which specifies
 per-finding `F<n>` ids, a `Class A-D` severity, `file_refs`, and frontmatter
 `counts.*` updated on every append. Reconciling the two schemas is open and
 is not this skill's call to make alone - the convention's frontmatter-mutation

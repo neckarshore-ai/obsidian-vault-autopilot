@@ -76,8 +76,8 @@ Every skill that writes to a note (tag, callout, or any edit) **must keep the no
 
 ### Procedure
 
-1. **Before the first write to a note:** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/file-times.sh" capture <note>` prints its birthtime (epoch). Keep it with the note's original content.
-2. **After the last write to that note:** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/file-times.sh" restore <note> <epoch> [<YAML created, YYYY-MM-DD>]`. It sets the birthtime back to the captured value and leaves the mtime at the write time. Pass YAML `created` when the note has one: if `created` names an **earlier day** than the captured birthtime, the birthtime was already wrong (for example after a clone) and `created` (00:00) is used; a `created` on the same day keeps the real time of day.
+1. **Before the first write to a note:** `bash "${CLAUDE_SKILL_DIR}/scripts/file-times.sh" capture <note>` prints its birthtime (epoch). Keep it with the note's original content.
+2. **After the last write to that note:** `bash "${CLAUDE_SKILL_DIR}/scripts/file-times.sh" restore <note> <epoch> [<YAML created, YYYY-MM-DD>]`. It sets the birthtime back to the captured value and leaves the mtime at the write time. Pass YAML `created` when the note has one: if `created` names an **earlier day** than the captured birthtime, the birthtime was already wrong (for example after a clone) and `created` (00:00) is used; a `created` on the same day keeps the real time of day.
 3. The script exits non-zero if the birthtime did not land; report the note as a Finding. Never set a time by hand with `touch -t`: a plain `touch -t` also moves the mtime into the past.
 
 ### Why This Matters

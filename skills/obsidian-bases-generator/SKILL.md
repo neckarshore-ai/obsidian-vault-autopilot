@@ -8,6 +8,8 @@ description: Use when the user wants a live, database-like dashboard over their 
 
 **Stay in the vault:** judge every note from the vault alone. Any call that leaves the vault (`gh`, git remote operations, `curl`, web fetch or search, other MCP servers) needs the user's yes to that exact call first; otherwise report the signal as unmeasured. See `references/stay-in-the-vault.md`.
 
+**Own files first:** `references/…` and `scripts/…` in this skill and its references are inside this skill's folder, `${CLAUDE_SKILL_DIR}` (the folder of this SKILL.md). Before the first write of a run, run `bash "${CLAUDE_SKILL_DIR}/scripts/verify-bundle.sh"`. If it does not print `OK`, or the script itself is missing, stop before writing anything and show the user its output: the skill would otherwise write without its parse check and birthtime restore.
+
 Generate live, database-like dashboards over the vault by writing `.base` files. Unlike a passive format reference, this skill is proactive: it inspects which properties are actually populated across the vault and only proposes dashboards that will contain real data. A dashboard built on a property that only three notes use is noise, not signal.
 
 The core principle — scan first, propose second, write third. Never generate a Base against a property that does not meaningfully exist in the vault.
@@ -24,9 +26,9 @@ Per `docs/philosophy.md`, every skill has three zones:
 
 This skill obeys the plugin-wide conventions. Read them before writing:
 
-1. `../../references/vault-autopilot-note.md` — protected files and folders the scan must skip (`_vault-autopilot.md`, `_vault-autopilot/`, `_trash/`, and every `_*` / `.*` folder). Note: this file also documents the planned "Obsidian Base View" — this skill is the active realization of it.
-2. `../../references/findings-file.md` — the append-only findings ledger and its Class A–D severities.
-3. `../../references/config-spec.md` — `folders.excluded_prefixes` (default `["_", "."]`) and `scope` (`inbox` / `vault` / `folder:<path>`).
+1. `references/vault-autopilot-note.md` — protected files and folders the scan must skip (`_vault-autopilot.md`, `_vault-autopilot/`, `_trash/`, and every `_*` / `.*` folder). Note: this file also documents the planned "Obsidian Base View" — this skill is the active realization of it.
+2. `references/findings-file.md` — the append-only findings ledger and its Class A–D severities.
+3. `references/config-spec.md` — `folders.excluded_prefixes` (default `["_", "."]`) and `scope` (`inbox` / `vault` / `folder:<path>`).
 4. `references/bases-syntax.md` — the Bases file-format: filters, formulas, views, quoting, the two Duration/null pitfalls, and the verified `hasTag` / `inFolder` / `groupBy` matching semantics. Read this before writing any `.base` file.
 
 ## Step 1 — Vault discovery and property scan
@@ -130,7 +132,7 @@ Mandatory after every run. Use the plugin's non-negotiable report shape (`docs/p
 - [n] notes scanned, read-only — no note was edited
 ```
 
-For anything the user should act on (unparseable frontmatter, a large metadata gap the scan surfaced), append a Class A–D entry to the findings ledger per `../../references/findings-file.md`:
+For anything the user should act on (unparseable frontmatter, a large metadata gap the scan surfaced), append a Class A–D entry to the findings ledger per `references/findings-file.md`:
 
 ```
 ${OBSIDIAN_VAULT_PATH}/_vault-autopilot/findings/<YYYY-MM-DD>-obsidian-bases-generator.md
